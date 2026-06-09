@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import { sendEmailVerification } from "@/lib/verification";
 import { signIn } from "@/auth";
 
 export async function signup(formData: FormData) {
@@ -31,6 +32,13 @@ export async function signup(formData: FormData) {
     },
   });
 
-  // 가입 직후 자동 로그인 → 홈. signIn(redirectTo)도 NEXT_REDIRECT를 throw하므로 그대로 전파시킨다.
+  // 인증 메일 발송. 실패해도 가입은 유지하고(언제든 재발송 가능) 흐름을 막지 않는다.
+  try {
+    await sendEmailVerification(email);
+  } catch (e) {
+    console.error("[signup] 인증 메일 발송 실패", e);
+  }
+
+  // 가입 직후 자동 로그인 → 홈(미인증 배너 노출). signIn(redirectTo)도 NEXT_REDIRECT를 throw하므로 그대로 전파시킨다.
   await signIn("credentials", { email, password, redirectTo: "/" });
 }

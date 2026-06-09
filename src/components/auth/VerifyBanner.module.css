@@ -1,0 +1,24 @@
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  background: var(--green);
+  color: #f3f0e8;
+  padding: 11px 18px;
+  font-family: "Noto Serif KR", serif;
+  font-size: 13.5px;
+  font-weight: 300;
+  text-align: center;
+}
+.text {
+  opacity: 0.92;
+}
+.link {
+  color: #f3f0e8;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}

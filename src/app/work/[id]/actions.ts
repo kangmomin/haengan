@@ -9,6 +9,7 @@ import { ASPECT_AXES } from "@/lib/summary";
 export async function createReview(workId: string, formData: FormData) {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
+  if (!me.emailVerified) redirect("/verify-email?status=required");
 
   const work = await prisma.work.findUnique({ where: { id: workId } });
   if (!work || !work.allowReviews) redirect(`/work/${workId}`);

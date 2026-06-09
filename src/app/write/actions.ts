@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 export async function createWork(formData: FormData) {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
+  if (!me.emailVerified) redirect("/verify-email?status=required");
 
   const type = formData.get("type") === "PROSE" ? "PROSE" : "POEM";
   const title = String(formData.get("title") ?? "").trim() || "제목 없는 글";

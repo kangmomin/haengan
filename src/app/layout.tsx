@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { auth } from "@/auth";
+import { getCurrentUser } from "@/lib/currentUser";
 import Ambient from "@/components/layout/Ambient";
 import AppHeader from "@/components/layout/AppHeader";
 import BottomNav from "@/components/layout/BottomNav";
+import VerifyBanner from "@/components/auth/VerifyBanner";
 
 export const metadata: Metadata = {
   title: "행간 · 합평",
@@ -20,8 +21,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await auth();
-  const user = session?.user ? { name: session.user.name ?? "익명" } : null;
+  const me = await getCurrentUser();
+  const user = me ? { name: me.nickname ?? me.name ?? "익명" } : null;
+  const needsVerify = !!me && !me.emailVerified;
   return (
     <html lang="ko">
       <head>
@@ -35,6 +37,7 @@ export default async function RootLayout({
       <body>
         <Ambient />
         <AppHeader user={user} />
+        {needsVerify ? <VerifyBanner /> : null}
         {children}
         <BottomNav loggedIn={!!user} />
       </body>
