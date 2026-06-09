@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 행간(行間) · 합평 서비스
 
-## Getting Started
+시·산문을 올리고 독자가 **합평**(별점 + 비평)을 남기며, 쌓인 합평을 **AI가 조건별로 종합 분석**해주는 문학 합평 플랫폼. 한지 질감·명조체·릴스형 몰입 읽기 등 '천천히 읽는' 정서를 지향한다.
 
-First, run the development server:
+> 요구사항은 [`PRD.md`](./PRD.md), 원본 목업은 [`reference/hapyeong_mockup.html`](./reference/hapyeong_mockup.html) 참고.
+
+## 기술 스택
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Prisma 6** + **PostgreSQL** (개발 DB는 Railway)
+- **Auth.js v5** — 이메일·비밀번호(Credentials) + JWT 세션
+- 스타일: 글로벌 CSS 토큰 + CSS Modules (Tailwind 미사용)
+
+## 시작하기
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env` 작성:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```dotenv
+DATABASE_URL="postgresql://<user>:<password>@<host>:<port>/<db>"
+AUTH_SECRET="..."   # npx auth secret 으로 생성
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+DB 준비 후 개발 서버 실행:
 
-## Learn More
+```bash
+npx prisma migrate dev    # 스키마 반영
+npx prisma db seed        # 목업 기반 시드 데이터
+npm run dev               # http://localhost:3000
+```
 
-To learn more about Next.js, take a look at the following resources:
+**데모 계정**: `momin108902@gmail.com` / `haengan-demo`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 디렉터리 구조
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/          라우트 — 피드(/) · 작품 상세(/work/[id]) · 프로필 · 로그인/가입 · 랭킹 · AI 합평 등
+  components/   ui · layout · feed · work · profile · auth
+  lib/          db(Prisma 싱글톤) · auth · currentUser · cover(절차적 표지) · summary(종합 집계) 등
+prisma/         schema.prisma · seed.ts · migrations
+reference/      원본 목업 HTML
+PRD.md          제품 요구사항 명세
+```
 
-## Deploy on Vercel
+## 구현 현황
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- [x] 디자인 시스템 · 반응형 레이아웃
+- [x] Prisma 데이터 계층 · 시드(작품 11 · 합평 8)
+- [x] 화면 ↔ DB 읽기 연동 (피드 릴스 · 작품 상세 · 프로필)
+- [x] 이메일 인증 (로그인/회원가입/세션/보호) · 헤더 로그인 상태
+- [ ] 쓰기 — 작품 게시 · 합평 작성(형식별 4축 입력)
+- [ ] AI 합평 분석 · 결제 · 랭킹
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 주요 결정 사항
+
+- **합평 4축 입력**: 합평 시 전체 별점 + 형식별 4축(시: 심상·운율·구조·정서 / 산문: 묘사·문장·구성·정서, 선택). 종합 탭 항목 점수는 4축 합평 **10건 이상**일 때 노출.
+- **AI 합평 분석**(예정): 내 글이 받은 합평 / 내가 남긴 합평을 기간·작품별로 종합하는 유료 리포트.
