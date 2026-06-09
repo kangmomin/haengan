@@ -12,14 +12,19 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-// 메일 링크의 절대 베이스 URL. AUTH_URL이 있으면 우선, 없으면 요청 헤더(프록시 고려)로 추론.
+// 메일 링크의 절대 베이스 URL. 사용자가 실제 접속한 호스트(프록시 헤더)를 우선해
+// 로컬은 localhost, 배포는 배포 도메인이 자동으로 들어가게 한다.
+// 요청 헤더가 없는 컨텍스트에서만 AUTH_URL로 폴백한다.
 async function getBaseUrl() {
-  const fromEnv = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
   const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return `${proto}://${host}`;
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (host) {
+    const isLocal = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+    const proto = h.get("x-forwarded-proto") ?? (isLocal ? "http" : "https");
+    return `${proto}://${host}`;
+  }
+  const fromEnv = process.env.AUTH_URL ?? process.env.NEXTAUTH_URL;
+  return (fromEnv ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
 // 인증 토큰 발급 + 메일 발송. 같은 이메일의 기존 토큰은 정리한다(재발송 시 직전 링크 무효화).
