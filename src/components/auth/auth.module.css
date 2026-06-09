@@ -1,0 +1,70 @@
+.form {
+  margin-top: 44px;
+  max-width: 380px;
+}
+.field {
+  margin-bottom: 28px;
+}
+.label {
+  font-size: 12.5px;
+  letter-spacing: 0.24em;
+  color: var(--faint);
+  margin-bottom: 10px;
+  display: block;
+}
+.input {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  font-family: "Noto Serif KR", serif;
+  font-size: 16px;
+  color: var(--ink-2);
+  padding: 8px 0;
+  font-weight: 300;
+  transition: border-color 0.3s;
+}
+.input:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.submit {
+  margin-top: 8px;
+  width: 100%;
+  font-family: "Nanum Myeongjo", serif;
+  border: none;
+  background: var(--green);
+  color: #f3f0e8;
+  font-size: 15.5px;
+  font-weight: 700;
+  padding: 15px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.25s var(--ease);
+}
+.submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(36, 62, 48, 0.26);
+}
+.submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+.error {
+  color: #9a3b2f;
+  font-size: 14px;
+  margin-bottom: 18px;
+  font-weight: 300;
+}
+.alt {
+  margin-top: 26px;
+  font-size: 14px;
+  color: var(--faint);
+  font-weight: 300;
+}
+.alt a {
+  color: var(--green);
+  font-weight: 500;
+}
