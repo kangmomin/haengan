@@ -1,0 +1,35 @@
+.box {
+  margin-top: 46px;
+  padding: 52px 32px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(46, 82, 71, 0.09), rgba(43, 58, 85, 0.06));
+  border: 1px solid var(--rule);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.motif {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 22px;
+  animation: float 6s ease-in-out infinite;
+}
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: var(--green-2);
+  font-weight: 500;
+  padding: 6px 18px 6px 22px;
+  border: 1px solid var(--green-2);
+  border-radius: 999px;
+  margin-bottom: 20px;
+}
+.note {
+  font-size: 15px;
+  color: var(--ink-3);
+  font-weight: 300;
+  line-height: 1.95;
+  max-width: 420px;
+  margin: 0 auto;
+}
