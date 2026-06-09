@@ -1,0 +1,178 @@
+.form {
+  margin-top: 46px;
+}
+.field {
+  margin-bottom: 44px;
+}
+.flabel {
+  font-size: 12.5px;
+  letter-spacing: 0.24em;
+  color: var(--faint);
+  margin-bottom: 12px;
+  font-weight: 400;
+}
+.pickline {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.pickcard {
+  border: 1px solid var(--rule);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 16px 22px;
+  cursor: pointer;
+  transition: 0.25s var(--ease);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pickcard:hover {
+  transform: translateY(-2px);
+}
+.pickcard.on {
+  border-color: var(--green);
+  box-shadow: 0 8px 22px rgba(36, 62, 48, 0.12);
+}
+.pm {
+  width: 34px;
+  height: 34px;
+}
+.pt {
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--faint);
+}
+.pickcard.on .pt {
+  color: var(--ink);
+}
+.lineput {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  font-family: "Nanum Myeongjo", serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 8px 0 12px;
+  transition: border-color 0.3s;
+}
+.lineput::placeholder {
+  color: var(--faint);
+  font-weight: 400;
+}
+.lineput:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.manuscript {
+  width: 100%;
+  border: none;
+  background: transparent;
+  resize: none;
+  display: block;
+  font-family: "Noto Serif KR", serif;
+  font-size: 17px;
+  color: var(--ink-2);
+  font-weight: 300;
+  line-height: 40px;
+  min-height: 360px;
+  padding: 0;
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px);
+  background-size: 100% 40px;
+  background-position: 0 39px;
+}
+.manuscript::placeholder {
+  color: var(--faint);
+  font-weight: 300;
+}
+.manuscript:focus {
+  outline: none;
+}
+.subput {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  font-family: "Noto Serif KR", serif;
+  font-size: 15px;
+  color: var(--ink-2);
+  padding: 8px 0;
+  font-weight: 300;
+  transition: border-color 0.3s;
+}
+.subput::placeholder {
+  color: var(--faint);
+}
+.subput:focus {
+  outline: none;
+  border-color: var(--green);
+}
+.quietRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+}
+.ql {
+  font-size: 15px;
+  color: var(--ink-2);
+  font-weight: 300;
+}
+.qd {
+  font-size: 13px;
+  color: var(--faint);
+}
+.switch {
+  width: 44px;
+  height: 25px;
+  border-radius: 99px;
+  background: var(--rule);
+  position: relative;
+  cursor: pointer;
+  transition: 0.3s var(--ease);
+  flex: none;
+}
+.switch.switchOn {
+  background: var(--green);
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  transition: 0.3s var(--ease);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+.switch.switchOn::after {
+  left: 22px;
+}
+.actions {
+  margin-top: 40px;
+  display: flex;
+  justify-content: flex-end;
+}
+.submit {
+  font-family: "Nanum Myeongjo", serif;
+  border: none;
+  background: var(--green);
+  color: #f3f0e8;
+  font-size: 15.5px;
+  font-weight: 700;
+  padding: 14px 30px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.25s var(--ease);
+  box-shadow: 0 8px 22px rgba(36, 62, 48, 0.18);
+}
+.submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(36, 62, 48, 0.26);
+}
