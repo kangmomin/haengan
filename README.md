@@ -22,6 +22,14 @@ npm install
 ```dotenv
 DATABASE_URL="postgresql://<user>:<password>@<host>:<port>/<db>"
 AUTH_SECRET="..."   # npx auth secret 으로 생성
+AUTH_URL="http://localhost:3000"   # 메일 인증 링크 베이스 (프로덕션은 실제 도메인)
+
+# 이메일 인증(SMTP) — 미설정 시 인증 링크가 서버 콘솔에 출력됩니다
+SMTP_HOST=""
+SMTP_PORT="587"
+SMTP_USER=""
+SMTP_PASS=""
+SMTP_FROM="행간 <no-reply@haengan.app>"
 ```
 
 DB 준비 후 개발 서버 실행:
