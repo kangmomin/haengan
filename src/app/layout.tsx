@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { auth } from "@/auth";
 import Ambient from "@/components/layout/Ambient";
@@ -8,6 +8,11 @@ import BottomNav from "@/components/layout/BottomNav";
 export const metadata: Metadata = {
   title: "행간 · 합평",
   description: "시와 산문을 올리고 합평을 주고받는 문학 합평 플랫폼",
+};
+
+// 모바일 브라우저 UI(주소창 등)에 로고와 같은 짙은 녹색을 입힌다.
+export const viewport: Viewport = {
+  themeColor: "#243e30",
 };
 
 export default async function RootLayout({
