@@ -1,0 +1,121 @@
+// 행간(行間) 데이터 모델 — PRD §5 기반 (MVP 핵심 + Auth.js 모델)
+// Auth.js 모델(Account/Session/VerificationToken)은 @auth/prisma-adapter 표준 형상.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkType {
+  POEM
+  PROSE
+}
+
+enum WorkStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum Subscription {
+  NONE
+  MONTHLY
+}
+
+model User {
+  id              String       @id @default(cuid())
+  name            String?
+  email           String       @unique
+  emailVerified   DateTime?
+  image           String?
+  // 행간 전용 필드
+  nickname        String?
+  passwordHash    String? // 다음 단계 Credentials 인증용
+  subscription    Subscription @default(NONE)
+  nextBillingDate DateTime?
+  settings        Json?
+  createdAt       DateTime     @default(now())
+
+  works    Work[]
+  reviews  Review[]
+  accounts Account[]
+  sessions Session[]
+}
+
+// ===== Auth.js (@auth/prisma-adapter) 표준 모델 — 다음 단계에서 사용 =====
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ===== 행간 도메인 =====
+model Work {
+  id              String     @id @default(cuid())
+  author          User       @relation(fields: [authorId], references: [id])
+  authorId        String
+  type            WorkType
+  title           String
+  body            String
+  tags            String[]
+  critiqueRequest String?
+  coverSeed       String
+  isPublic        Boolean    @default(true)
+  allowReviews    Boolean    @default(true)
+  status          WorkStatus @default(PUBLISHED)
+  likeCount       Int        @default(0)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  reviews Review[]
+
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  work         Work     @relation(fields: [workId], references: [id], onDelete: Cascade)
+  workId       String
+  author       User     @relation(fields: [authorId], references: [id])
+  authorId     String
+  rating       Int // 전체 별점 1–5
+  aspectScores Json? // 형식별 4축 별점 (시: 심상·운율·구조·정서 / 산문: 묘사·문장·구성·정서)
+  body         String
+  createdAt    DateTime @default(now())
+
+  @@index([workId])
+  @@index([authorId])
+}
