@@ -1,0 +1,38 @@
+.eyebrow {
+  font-size: 12.5px;
+  letter-spacing: 0.32em;
+  color: var(--green-2);
+  font-weight: 500;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: var(--green-2);
+  display: inline-block;
+}
+.title {
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 800;
+  font-size: 35px;
+  line-height: 1.4;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+.lede {
+  font-size: 16px;
+  color: var(--ink-3);
+  font-weight: 300;
+  line-height: 1.95;
+}
+
+@media (max-width: 680px) {
+  .title {
+    font-size: 29px;
+  }
+}
