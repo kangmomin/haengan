@@ -1,0 +1,92 @@
+.secHead {
+  display: flex;
+  align-items: baseline;
+  margin: 38px 0 8px;
+}
+.tabs {
+  display: inline-flex;
+  gap: 16px;
+  align-items: baseline;
+}
+.tabs button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: "Nanum Myeongjo", serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--faint);
+  padding: 2px 0;
+  transition: color 0.25s;
+}
+.tabs button.on {
+  color: var(--ink);
+}
+.dot {
+  color: var(--rule);
+  align-self: center;
+}
+
+.pitem {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 22px 0;
+  border-top: 1px solid var(--rule);
+  cursor: pointer;
+  transition: transform 0.25s var(--ease);
+}
+.pitem:first-child {
+  border-top: none;
+}
+.pitem:hover {
+  transform: translateX(6px);
+}
+.pthumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  flex: none;
+  overflow: hidden;
+  background: var(--card);
+}
+.pi {
+  flex: 1;
+  min-width: 0;
+}
+.pt2 {
+  font-family: "Nanum Myeongjo", serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink);
+  line-height: 1.4;
+}
+.ty {
+  font-family: "Noto Serif KR", serif;
+  font-weight: 300;
+  font-size: 12.5px;
+  color: var(--green-2);
+  margin-left: 8px;
+}
+.pd2 {
+  font-size: 13px;
+  color: var(--faint);
+  margin-top: 5px;
+}
+.star {
+  color: var(--green-2);
+  letter-spacing: 0.05em;
+  margin-left: 6px;
+}
+.quote {
+  font-size: 14.5px;
+  color: var(--ink-2);
+  line-height: 1.95;
+  font-weight: 300;
+  margin-top: 8px;
+}
+.empty {
+  padding: 36px 0;
+  color: var(--faint);
+  font-size: 15px;
+}

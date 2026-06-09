@@ -1,66 +1,29 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import { prisma } from "@/lib/db";
+import { timeAgo } from "@/lib/time";
+import WorkReel, { type FeedWork } from "@/components/feed/WorkReel";
 
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+// Prisma 쿼리 + 하드코딩 현재 사용자라 정적 프리렌더되면 DB 스냅샷이 baking됨 → 동적 강제.
+// 인증 도입 후 세션 쿠키를 읽으면 자동 동적화되므로 임시 브릿지.
+export const dynamic = "force-dynamic";
+
+export default async function FeedPage() {
+  const works = await prisma.work.findMany({
+    where: { status: "PUBLISHED", isPublic: true },
+    include: { author: true, _count: { select: { reviews: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const feed: FeedWork[] = works.map((w) => ({
+    id: w.id,
+    type: w.type,
+    title: w.title,
+    author: w.author.nickname ?? w.author.name ?? "익명",
+    body: w.body,
+    when: timeAgo(w.createdAt),
+    reviewCount: w._count.reviews,
+    likeCount: w.likeCount,
+    coverSeed: w.coverSeed,
+  }));
+
+  return <WorkReel works={feed} />;
 }

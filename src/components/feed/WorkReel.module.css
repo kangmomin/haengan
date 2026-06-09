@@ -1,0 +1,240 @@
+.bar {
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: 0 44px 4px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  position: relative;
+  z-index: 5;
+}
+.seg {
+  display: inline-flex;
+  gap: 16px;
+  align-items: baseline;
+}
+.seg button {
+  border: none;
+  background: none;
+  font-family: "Noto Serif KR", serif;
+  font-size: 15px;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 2px 0;
+  font-weight: 400;
+  transition: color 0.25s;
+}
+.seg button.on {
+  color: var(--ink);
+  font-weight: 500;
+}
+.dot {
+  color: var(--rule);
+  align-self: center;
+}
+.idx {
+  font-size: 13px;
+  color: var(--faint);
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stage {
+  height: calc(100vh - 88px);
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+.stage::-webkit-scrollbar {
+  display: none;
+}
+
+.reel {
+  height: calc(100vh - 88px);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.art {
+  position: absolute;
+  width: 560px;
+  height: 560px;
+  right: -130px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0.07;
+  pointer-events: none;
+  animation: drift 24s ease-in-out infinite;
+}
+.inner {
+  max-width: var(--maxw);
+  width: 100%;
+  padding: 0 44px;
+  position: relative;
+  z-index: 2;
+}
+.motif {
+  width: 138px;
+  height: 138px;
+  margin-bottom: 26px;
+}
+.cat {
+  font-size: 12.5px;
+  letter-spacing: 0.3em;
+  color: var(--green-2);
+  margin-bottom: 18px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.cat::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-2);
+}
+.reel h2 {
+  font-weight: 800;
+  font-size: 32px;
+  line-height: 1.45;
+  color: var(--ink);
+  margin-bottom: 28px;
+  letter-spacing: -0.01em;
+}
+.body {
+  font-size: 18px;
+  line-height: 2.35;
+  color: var(--ink-2);
+  white-space: pre-line;
+  font-weight: 300;
+}
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.more {
+  margin-top: 14px;
+  color: var(--green-2);
+  font-size: 14.5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: "Noto Serif KR", serif;
+}
+.byline {
+  margin-top: 36px;
+  font-size: 14px;
+  color: var(--faint);
+  font-weight: 300;
+}
+.nm {
+  color: var(--ink-3);
+}
+.acts {
+  margin-top: 30px;
+  display: flex;
+  align-items: baseline;
+  font-size: 14px;
+  color: var(--faint);
+  font-weight: 300;
+  flex-wrap: wrap;
+}
+.acts button {
+  border: none;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+  font-size: 14px;
+  transition:
+    color 0.25s,
+    transform 0.25s;
+  font-family: "Noto Serif KR", serif;
+  font-weight: 300;
+}
+.acts button:hover {
+  color: var(--green-2);
+  transform: translateY(-1px);
+}
+.acts button.read {
+  color: var(--ink-3);
+}
+.acts button.lkOn {
+  color: var(--green);
+}
+.mid {
+  margin: 0 13px;
+  color: var(--rule);
+}
+
+/* 등장: show 시 inner 자식 페이드인 (stagger) */
+.inner > * {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.75s var(--ease),
+    transform 0.75s var(--ease);
+}
+.reel.show .inner > * {
+  opacity: 1;
+  transform: none;
+}
+.reel.show .inner > *:nth-child(1) {
+  transition-delay: 0.05s;
+}
+.reel.show .inner > *:nth-child(2) {
+  transition-delay: 0.14s;
+}
+.reel.show .inner > *:nth-child(3) {
+  transition-delay: 0.3s;
+}
+.reel.show .inner > *:nth-child(4) {
+  transition-delay: 0.4s;
+}
+.reel.show .inner > *:nth-child(5) {
+  transition-delay: 0.5s;
+}
+.reel.show .inner > *:nth-child(6) {
+  transition-delay: 0.58s;
+}
+.reel.show .inner > *:nth-child(7) {
+  transition-delay: 0.64s;
+}
+
+@media (max-width: 680px) {
+  .stage {
+    height: calc(100vh - 64px);
+  }
+  .reel {
+    height: calc(100vh - 64px);
+  }
+  .bar {
+    padding: 0 28px 4px;
+  }
+  .inner {
+    padding: 0 28px;
+  }
+  .motif {
+    width: 108px;
+    height: 108px;
+    margin-bottom: 20px;
+  }
+  .reel h2 {
+    font-size: 27px;
+  }
+  .body {
+    font-size: 17px;
+    line-height: 2.2;
+  }
+  .art {
+    right: -200px;
+    opacity: 0.05;
+  }
+}
