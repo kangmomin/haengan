@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import ComposeForm from "./ComposeForm";
 import styles from "./ReviewTabs.module.css";
 
 const MONO_BG = ["#2E5247", "#2B3A55", "#3C5C49"];
@@ -21,9 +23,15 @@ export type SummaryLite = {
 export default function ReviewTabs({
   reviews,
   summary,
+  loggedIn,
+  workId,
+  allowReviews,
 }: {
   reviews: ReviewLite[];
   summary: SummaryLite;
+  loggedIn: boolean;
+  workId: string;
+  allowReviews: boolean;
 }) {
   const [tab, setTab] = useState<"rev" | "sum">("rev");
 
@@ -109,10 +117,23 @@ export default function ReviewTabs({
         </div>
       )}
 
-      <div className={styles.compose}>
-        <div className={styles.composeLabel}>여백에 합평을 적어 둡니다</div>
-        <div className={styles.composeNote}>합평 작성은 로그인 후 지원될 예정입니다.</div>
-      </div>
+      {!loggedIn ? (
+        <div className={styles.compose}>
+          <div className={styles.composeLabel}>여백에 합평을 적어 둡니다</div>
+          <div className={styles.composeNote}>
+            <Link href="/login" className={styles.loginLink}>
+              로그인
+            </Link>{" "}
+            후 합평을 남길 수 있습니다.
+          </div>
+        </div>
+      ) : !allowReviews ? (
+        <div className={styles.compose}>
+          <div className={styles.composeNote}>이 작품은 합평을 받지 않습니다.</div>
+        </div>
+      ) : (
+        <ComposeForm workId={workId} axes={summary.axes} />
+      )}
     </>
   );
 }

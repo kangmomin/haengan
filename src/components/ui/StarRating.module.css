@@ -1,0 +1,11 @@
+.stars {
+  font-size: 20px;
+  color: var(--rule);
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex;
+}
+.stars .on {
+  color: var(--green-2);
+}

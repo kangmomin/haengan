@@ -6,6 +6,7 @@ import { summarize } from "@/lib/summary";
 import Cover from "@/components/ui/Cover";
 import Motif from "@/components/ui/Motif";
 import BackLink from "@/components/ui/BackLink";
+import { getCurrentUser } from "@/lib/currentUser";
 import ReviewTabs from "@/components/work/ReviewTabs";
 import styles from "./detail.module.css";
 
@@ -25,6 +26,8 @@ export default async function WorkDetailPage({
     },
   });
   if (!work) notFound();
+
+  const me = await getCurrentUser();
 
   const summary = summarize(
     work.type,
@@ -62,7 +65,13 @@ export default async function WorkDetailPage({
         <span className={styles.aiLink}>AI 합평 열기 →</span>
       </Link>
 
-      <ReviewTabs reviews={reviews} summary={summary} />
+      <ReviewTabs
+        reviews={reviews}
+        summary={summary}
+        loggedIn={!!me}
+        workId={work.id}
+        allowReviews={work.allowReviews}
+      />
     </main>
   );
 }

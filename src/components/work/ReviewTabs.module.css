@@ -176,3 +176,92 @@
   font-size: 14.5px;
   font-weight: 300;
 }
+.loginLink {
+  color: var(--green);
+  font-weight: 500;
+}
+.composeInput {
+  width: 100%;
+  border: none;
+  background: transparent;
+  resize: none;
+  font-family: "Noto Serif KR", serif;
+  font-size: 16px;
+  color: var(--ink-2);
+  font-weight: 300;
+  line-height: 32px;
+  min-height: 120px;
+  padding: 0;
+  margin-top: 8px;
+}
+.composeInput:focus {
+  outline: none;
+}
+.composeInput::placeholder {
+  color: var(--faint);
+}
+.composeMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.starWrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.starLabel {
+  font-size: 13px;
+  color: var(--faint);
+}
+.aspectToggle {
+  border: none;
+  background: none;
+  color: var(--green-2);
+  font-family: "Noto Serif KR", serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+.aspectGrid {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 24px;
+}
+.aspectItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.aspectName {
+  font-size: 14px;
+  color: var(--ink-2);
+  font-weight: 300;
+}
+.composeActions {
+  margin-top: 22px;
+  display: flex;
+  justify-content: flex-end;
+}
+.submit {
+  border: none;
+  background: none;
+  color: var(--green);
+  font-family: "Noto Serif KR", serif;
+  font-size: 15px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.submit:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+
+@media (max-width: 680px) {
+  .aspectGrid {
+    grid-template-columns: 1fr;
+  }
+}
