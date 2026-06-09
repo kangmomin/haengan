@@ -21,6 +21,10 @@ const NOTICES: Record<string, { title: string; lede: string }> = {
     title: "유효하지 않은 링크예요",
     lede: "링크가 잘못되었거나 이미 사용되었어요. 아래에서 다시 받아 주세요.",
   },
+  error: {
+    title: "메일 발송에 실패했어요",
+    lede: "메일 서버에 연결하지 못했어요. 잠시 후 다시 시도하거나 관리자에게 문의해 주세요.",
+  },
 };
 
 export default async function VerifyEmailPage({

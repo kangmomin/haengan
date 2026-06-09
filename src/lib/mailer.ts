@@ -1,33 +1,19 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
-// SMTP 발송 래퍼. SMTP_HOST가 없으면(로컬·미설정) 인증 링크를 서버 콘솔에 출력해
-// 메일 인프라 없이도 전체 흐름을 검증할 수 있게 한다.
+// Resend HTTP API 기반 발송. RESEND_API_KEY가 없으면(로컬·미설정) 인증 링크를
+// 서버 콘솔에 출력해 메일 인프라 없이도 전체 흐름을 검증할 수 있게 한다.
 //
-// 환경변수: SMTP_HOST, SMTP_PORT(기본 587), SMTP_USER, SMTP_PASS, SMTP_FROM
-function getTransport() {
-  const host = process.env.SMTP_HOST;
-  if (!host) return null;
-  const port = Number(process.env.SMTP_PORT ?? 587);
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465, // 465=암묵적 TLS, 그 외(587 등)는 STARTTLS
-    auth: process.env.SMTP_USER
-      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-      : undefined,
-  });
-}
-
+// 환경변수: RESEND_API_KEY, EMAIL_FROM(인증된 발신 도메인 주소)
 export async function sendVerificationEmail(to: string, verifyUrl: string) {
-  const transport = getTransport();
-  if (!transport) {
-    console.log(`[mailer] SMTP 미설정 — ${to} 인증 링크: ${verifyUrl}`);
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.log(`[mailer] RESEND_API_KEY 미설정 — ${to} 인증 링크: ${verifyUrl}`);
     return;
   }
 
-  const from = process.env.SMTP_FROM ?? "행간 <no-reply@haengan.app>";
-  await transport.sendMail({
-    from,
+  const resend = new Resend(apiKey);
+  const { error } = await resend.emails.send({
+    from: process.env.EMAIL_FROM ?? "행간 <onboarding@resend.dev>",
     to,
     subject: "[행간] 이메일 인증을 완료해 주세요",
     text: `행간에 오신 것을 환영합니다.\n\n아래 링크를 눌러 이메일 인증을 완료해 주세요. (24시간 유효)\n${verifyUrl}\n\n본인이 가입한 적이 없다면 이 메일을 무시하셔도 됩니다.`,
@@ -43,4 +29,7 @@ export async function sendVerificationEmail(to: string, verifyUrl: string) {
       </div>
     `,
   });
+
+  // 발송 실패는 상위(try/catch)에서 처리하도록 throw한다.
+  if (error) throw new Error(`Resend 발송 실패: ${error.message}`);
 }
