@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>행간 · 합평 서비스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@200;300;400;500;600;700&family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F3F0E8; --paper-2:#EAE6DB; --card:#FBF9F3;
+    --ink:#1A1A1A; --ink-2:#2E2B26; --ink-3:#5E594F; --faint:#9A948A;
+    --green:#243E30; --green-2:#3C5C49; --pine:#2E5247; --indigo:#2B3A55; --wash:#CDD5C4;
+    --rule:rgba(26,26,26,.08); --rule-2:rgba(26,26,26,.045);
+    --maxw:680px; --ease:cubic-bezier(.2,.75,.2,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Noto Serif KR',serif;background:var(--paper);color:var(--ink-2);line-height:1.9;-webkit-font-smoothing:antialiased;font-weight:300;overflow-x:hidden}
+  .myeongjo{font-family:'Nanum Myeongjo',serif}
+  ::selection{background:rgba(36,62,48,.16)}
+
+  /* ambient drifting blobs + paper grain */
+  .ambient{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none}
+  .ambient span{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5}
+  .ambient .b1{width:480px;height:480px;left:-140px;top:-120px;background:radial-gradient(circle,rgba(46,82,71,.20),transparent 70%);animation:blob1 26s ease-in-out infinite}
+  .ambient .b2{width:520px;height:520px;right:-160px;bottom:-160px;background:radial-gradient(circle,rgba(43,58,85,.16),transparent 70%);animation:blob2 32s ease-in-out infinite}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.05;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  @keyframes blob1{0%,100%{transform:translate(0,0)}50%{transform:translate(60px,40px)}}
+  @keyframes blob2{0%,100%{transform:translate(0,0)}50%{transform:translate(-50px,-40px)}}
+
+  header.app{position:sticky;top:0;z-index:50;background:rgba(243,240,232,.78);backdrop-filter:blur(10px)}
+  .bar{max-width:1000px;margin:0 auto;padding:24px 32px 16px;display:flex;align-items:baseline;gap:30px}
+  .logo{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:25px;letter-spacing:.04em;color:var(--ink);cursor:pointer;line-height:1;display:flex;align-items:baseline;gap:8px}
+  .logo .seal{width:26px;height:26px;align-self:center}
+  .logo .han{font-size:13px;color:var(--faint);font-weight:400;letter-spacing:.2em}
+  .top-nav{margin-left:auto;display:flex;gap:26px;align-items:baseline}
+  .top-nav button{font-family:'Noto Serif KR',serif;border:none;background:none;color:var(--faint);font-size:15.5px;font-weight:400;cursor:pointer;padding:3px 0;position:relative;transition:color .25s}
+  .top-nav button:hover{color:var(--ink-2)}
+  .top-nav button.active{color:var(--ink)}
+  .top-nav button.active::after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:2px;background:var(--green);transform-origin:left;animation:ul .4s var(--ease)}
+  @keyframes ul{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+  .screen{display:none}
+  .screen.active{display:block}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:64px 32px 150px;position:relative}
+  .eyebrow{font-size:12.5px;letter-spacing:.32em;color:var(--green-2);font-weight:500;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+  .eyebrow::before{content:"";width:22px;height:2px;background:var(--green-2);display:inline-block}
+  h1.title{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:35px;line-height:1.4;color:var(--ink);letter-spacing:-.01em;margin-bottom:14px}
+  .lede{font-size:16px;color:var(--ink-3);font-weight:300;line-height:1.95}
+  .page-deco{position:absolute;top:30px;right:18px;width:120px;height:120px;opacity:.5;pointer-events:none;animation:float 7s ease-in-out infinite}
+
+  /* entrance */
+  [data-rise]{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+  [data-rise].inview{opacity:1;transform:none}
+
+  .ttoggle{display:inline-flex;gap:16px;align-items:baseline}
+  .ttoggle button{border:none;background:none;font-family:'Noto Serif KR',serif;font-size:15px;color:var(--faint);cursor:pointer;padding:2px 0;font-weight:400;transition:color .25s}
+  .ttoggle button.on{color:var(--ink);font-weight:500}
+  .ttoggle .sepdot{color:var(--rule);align-self:center}
+
+  /* ===== READING REELS ===== */
+  .reel-stage{height:calc(100vh - 88px);overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+  .reel-stage::-webkit-scrollbar{display:none}
+  .reel-bar{max-width:var(--maxw);margin:0 auto;padding:0 44px 4px;display:flex;align-items:baseline;justify-content:space-between;position:relative;z-index:5}
+  .reel-bar .idx{font-size:13px;color:var(--faint);letter-spacing:.18em;font-variant-numeric:tabular-nums}
+  .reel{height:calc(100vh - 88px);scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+  .reel-art{position:absolute;width:560px;height:560px;right:-130px;top:50%;transform:translateY(-50%);opacity:.07;pointer-events:none;animation:drift 24s ease-in-out infinite}
+  .reel-inner{max-width:var(--maxw);width:100%;padding:0 44px;position:relative;z-index:2}
+  .motif{width:138px;height:138px;margin-bottom:26px}
+  .motif svg{width:100%;height:100%;overflow:visible;animation:float 6.5s ease-in-out infinite}
+  .riso{mix-blend-mode:multiply}
+  .cat{font-size:12.5px;letter-spacing:.3em;color:var(--green-2);margin-bottom:18px;font-weight:500;display:flex;align-items:center;gap:9px}
+  .cat::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green-2)}
+  .reel h2{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:32px;line-height:1.45;color:var(--ink);margin-bottom:28px;letter-spacing:-.01em}
+  .rv{display:inline-block;overflow:hidden;vertical-align:top}
+  .rv i{display:inline-block;font-style:normal;transform:translateY(110%);transition:transform .7s var(--ease)}
+  .reel.show .rv i{transform:none}
+  .reel .body{font-size:18px;line-height:2.35;color:var(--ink-2);white-space:pre-line;font-weight:300}
+  .reel .body.clamp{display:-webkit-box;-webkit-line-clamp:8;-webkit-box-orient:vertical;overflow:hidden}
+  .more{margin-top:14px;color:var(--green-2);font-size:14.5px;background:none;border:none;cursor:pointer;font-family:'Noto Serif KR',serif}
+  .reel .byline{margin-top:36px;font-size:14px;color:var(--faint);font-weight:300}
+  .reel .byline .nm{color:var(--ink-3)}
+  .reel .acts{margin-top:30px;display:flex;align-items:baseline;font-size:14px;color:var(--faint);font-weight:300;flex-wrap:wrap}
+  .reel .acts button{border:none;background:none;color:var(--faint);cursor:pointer;font-size:14px;transition:color .25s,transform .25s;font-family:'Noto Serif KR',serif;font-weight:300}
+  .reel .acts button:hover{color:var(--green-2);transform:translateY(-1px)}
+  .reel .acts button.lk.on{color:var(--green)}
+  .reel .acts button.read{color:var(--ink-3)}
+  .reel .acts .mid{margin:0 13px;color:var(--rule)}
+  .reel .anim{opacity:0;transform:translateY(20px);transition:opacity .75s var(--ease),transform .75s var(--ease)}
+  .reel.show .anim{opacity:1;transform:none}
+  .next-hint{text-align:center;font-size:13px;color:var(--faint);margin-top:48px;letter-spacing:.12em;animation:bob 2s ease-in-out infinite}
+  [data-draw]{stroke-dasharray:600;stroke-dashoffset:600}
+  .reel.show [data-draw],.inview [data-draw]{stroke-dashoffset:0;transition:stroke-dashoffset 1.4s ease .2s}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @keyframes drift{0%,100%{transform:translateY(-50%) rotate(0)}50%{transform:translateY(-54%) rotate(8deg)}}
+  @keyframes bob{0%,100%{opacity:.5;transform:translateY(0)}50%{opacity:.9;transform:translateY(3px)}}
+
+  /* ===== inputs (manuscript) ===== */
+  .manuscript{width:100%;border:none;background:transparent;resize:none;display:block;font-family:'Noto Serif KR',serif;font-size:17px;color:var(--ink-2);font-weight:300;line-height:40px;min-height:360px;padding:0;background-image:linear-gradient(var(--rule) 1px,transparent 1px);background-size:100% 40px;background-position:0 39px}
+  .manuscript::placeholder{color:var(--faint);font-weight:300}
+  .manuscript:focus{outline:none}
+  .manuscript.small{min-height:160px;font-size:16px}
+  .lineput{width:100%;border:none;border-bottom:1px solid var(--rule);background:transparent;font-family:'Nanum Myeongjo',serif;font-size:24px;font-weight:700;color:var(--ink);padding:8px 0 12px;transition:border-color .3s}
+  .lineput::placeholder{color:var(--faint);font-weight:400}
+  .lineput:focus{outline:none;border-color:var(--green)}
+  .subput{width:100%;border:none;border-bottom:1px solid var(--rule);background:transparent;font-family:'Noto Serif KR',serif;font-size:15px;color:var(--ink-2);padding:8px 0;font-weight:300;transition:border-color .3s}
+  .subput::placeholder{color:var(--faint)}
+  .subput:focus{outline:none;border-color:var(--green)}
+  .flabel{font-size:12.5px;letter-spacing:.24em;color:var(--faint);margin-bottom:12px;font-weight:400}
+  .field2{margin-bottom:44px}
+  .pickline{display:flex;gap:14px;align-items:center}
+  .pickcard{border:1px solid var(--rule);background:var(--card);border-radius:14px;padding:16px 22px;cursor:pointer;transition:.25s var(--ease);display:flex;align-items:center;gap:12px}
+  .pickcard:hover{transform:translateY(-2px)}
+  .pickcard.on{border-color:var(--green);box-shadow:0 8px 22px rgba(36,62,48,.12)}
+  .pickcard .pm{width:34px;height:34px}
+  .pickcard .pt{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:18px;color:var(--faint)}
+  .pickcard.on .pt{color:var(--ink)}
+  .quiet-row{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-top:1px solid var(--rule)}
+  .quiet-row .ql{font-size:15px;color:var(--ink-2);font-weight:300}
+  .quiet-row .qd{font-size:13px;color:var(--faint)}
+  .switch{width:44px;height:25px;border-radius:99px;background:var(--rule);position:relative;cursor:pointer;transition:.3s var(--ease);flex:none}
+  .switch.on{background:var(--green)}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.3s var(--ease);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+  .switch.on::after{left:22px}
+  .txt-link{font-family:'Noto Serif KR',serif;border:none;background:none;color:var(--green);font-size:16px;cursor:pointer;font-weight:500;padding:0;transition:opacity .2s,transform .2s;position:relative}
+  .txt-link:hover{transform:translateX(3px)}
+  .txt-link.ink{color:var(--ink)}
+  .row-actions{margin-top:40px;display:flex;gap:30px;align-items:center;justify-content:flex-end}
+  .btn-fill{font-family:'Nanum Myeongjo',serif;border:none;background:var(--green);color:#F3F0E8;font-size:15.5px;font-weight:700;padding:14px 30px;border-radius:12px;cursor:pointer;transition:.25s var(--ease);box-shadow:0 8px 22px rgba(36,62,48,.18)}
+  .btn-fill:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(36,62,48,.26)}
+
+  /* ===== detail ===== */
+  .reading h2{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:33px;line-height:1.45;color:var(--ink);margin-bottom:16px;letter-spacing:-.01em}
+  .reading .meta{font-size:13.5px;color:var(--faint);margin-bottom:40px;font-weight:300}
+  .reading .body{font-size:18px;line-height:2.4;color:var(--ink-2);white-space:pre-line;font-weight:300}
+  .read-hero{margin:6px 0 26px;width:150px;height:150px}
+  .ai-line{margin:54px 0;padding:30px 28px;border-radius:18px;background:linear-gradient(135deg,rgba(46,82,71,.10),rgba(43,58,85,.07));text-align:center;position:relative;overflow:hidden}
+  .ai-line .spark{position:absolute;right:-20px;top:-20px;width:120px;height:120px;opacity:.5;animation:float 6s ease-in-out infinite}
+  .ai-line .t{font-family:'Nanum Myeongjo',serif;font-size:18px;color:var(--ink);margin-bottom:6px;position:relative}
+  .ai-line .d{font-size:13.5px;color:var(--ink-3);margin-bottom:16px;position:relative}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:60px 0 8px}
+  .sec-head .ttoggle button{font-size:17px;font-family:'Nanum Myeongjo',serif;font-weight:700}
+  .count{font-size:13px;color:var(--faint);letter-spacing:.1em}
+  .pane{display:none}
+  .pane.on{display:block}
+  .review{padding:28px 0;border-top:1px solid var(--rule);display:flex;gap:16px}
+  .review:first-child{border-top:none}
+  .review .mono{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:15px;color:#F3F0E8}
+  .review .rbody{flex:1;min-width:0}
+  .review .rmeta{font-size:13px;color:var(--faint);margin-bottom:8px;font-weight:300}
+  .review .rmeta .star{color:var(--green-2);margin-left:8px;letter-spacing:.06em}
+  .review .rt{font-size:16px;line-height:2.05;color:var(--ink-2);font-weight:300}
+  .compose{margin-top:46px;padding:30px;border-radius:18px;background:var(--card);box-shadow:0 10px 30px rgba(26,26,26,.05)}
+  .compose .label{font-size:12.5px;letter-spacing:.24em;color:var(--faint);margin-bottom:16px}
+  .compose .stars-pick{font-size:20px;color:var(--rule);letter-spacing:.16em;cursor:pointer;user-select:none}
+  .compose .stars-pick span.on{color:var(--green-2)}
+
+  .big-avg{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:46px;color:var(--ink);line-height:1}
+  .big-avg small{font-size:15px;color:var(--faint);font-weight:400;font-family:'Noto Serif KR';margin-left:8px}
+  .sum-row{display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-top:1px solid var(--rule);font-size:15px;color:var(--ink-2);font-weight:300}
+  .sum-row:first-child{border-top:none}
+  .sum-row .lbl{width:110px;flex:none}
+  .sum-row .v{font-family:'Nanum Myeongjo',serif;font-weight:700;color:var(--ink);font-size:16px;width:40px;text-align:right}
+  .barwrap{flex:1;margin:0 18px;height:6px;background:var(--rule-2);border-radius:99px;overflow:hidden}
+  .barwrap i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--pine),var(--green-2));transition:width 1.2s var(--ease) .15s}
+  .words{margin-top:30px;font-size:15px;color:var(--ink-3);line-height:2.2;font-weight:300}
+  .chip{display:inline-block;background:rgba(46,82,71,.10);color:var(--green-2);font-size:13px;padding:5px 13px;border-radius:99px;margin:0 7px 8px 0;transition:.25s var(--ease)}
+  .chip:hover{transform:translateY(-2px);background:rgba(46,82,71,.16)}
+  .keypoints{margin-top:18px;font-size:15px;color:var(--ink-2);line-height:2.2;font-weight:300}
+  .keypoints div{padding-left:16px;text-indent:-16px}
+  .keypoints div::before{content:"— ";color:var(--green-2)}
+
+  /* ===== ranking ===== */
+  .rank-toggles{display:flex;gap:38px;align-items:baseline;margin:32px 0 8px;flex-wrap:wrap}
+  .rank-note{font-size:13px;color:var(--faint);margin-bottom:14px;letter-spacing:.04em}
+  .rank-row{display:flex;align-items:center;gap:18px;padding:20px 0;border-top:1px solid var(--rule);cursor:pointer;transition:transform .25s var(--ease)}
+  .rank-row:first-of-type{border-top:none}
+  .rank-row:hover{transform:translateX(6px)}
+  .rank-row .rk{font-family:'Nanum Myeongjo',serif;font-weight:400;font-size:22px;color:var(--faint);width:30px;flex:none;text-align:center}
+  .rank-row.top .rk{color:#F3F0E8;background:var(--green);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:700;box-shadow:0 6px 16px rgba(36,62,48,.2)}
+  .rank-row .thumb{width:46px;height:46px;border-radius:12px;flex:none;overflow:hidden;background:var(--card)}
+  .rank-row .thumb.mono{display:grid;place-items:center;font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:17px;color:#F3F0E8}
+  .rank-row .ri{flex:1;min-width:0}
+  .rank-row .rn{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:18px;color:var(--ink);line-height:1.35}
+  .rank-row.top .rn{font-size:20px}
+  .rank-row .rn .ty{font-family:'Noto Serif KR';font-weight:300;font-size:12.5px;color:var(--green-2);margin-left:8px}
+  .rank-row .rd{font-size:13px;color:var(--faint);margin-top:4px;font-weight:300}
+  .rank-row .rs{text-align:right;flex:none}
+  .rank-row .rs b{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:17px;color:var(--ink-2)}
+  .rank-row .rs span{display:block;font-size:11px;color:var(--faint);letter-spacing:.06em;margin-top:2px}
+  .rank-row .dl{width:14px;flex:none;font-size:12px;text-align:center}
+  .dl.up{color:var(--green-2)}.dl.down{color:var(--ink-3)}.dl.same{color:var(--rule)}
+
+  /* ===== settings ===== */
+  .profile{display:flex;align-items:center;gap:18px;padding:14px 0 36px;flex-wrap:wrap}
+  .profile .pmono{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:22px;color:#F3F0E8;background:linear-gradient(135deg,var(--pine),var(--indigo))}
+  .profile .nm{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:24px;color:var(--ink)}
+  .profile .em{font-size:14px;color:var(--faint);margin-top:2px}
+  .profile .subm{display:block;width:100%;font-size:13px;color:var(--green-2);margin-top:10px;letter-spacing:.03em}
+  .set-group{margin-bottom:44px}
+  .set-group .gh{font-size:12px;letter-spacing:.28em;color:var(--faint);margin-bottom:6px;font-weight:400}
+  .set-row{display:flex;align-items:center;gap:16px;padding:18px 0;border-top:1px solid var(--rule);transition:.2s}
+  .set-row .l .t{font-size:15.5px;color:var(--ink-2);font-weight:400}
+  .set-row .l .d{font-size:13px;color:var(--faint);margin-top:3px;font-weight:300}
+  .set-row .c{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .set-row .val{font-size:14px;color:var(--ink-3);font-weight:300}
+  .set-row .arr{color:var(--faint);font-size:16px;transition:transform .25s}
+  .set-row.clickable{cursor:pointer}
+  .set-row.clickable:hover .arr{transform:translateX(4px)}
+  .set-row.clickable:hover .t{color:var(--ink)}
+  .set-row .t.danger{color:var(--green-2)}
+
+  /* ===== AI report ===== */
+  .ai-h{margin-bottom:44px}
+  .radar-wrap{display:flex;align-items:center;gap:30px;flex-wrap:wrap;margin-bottom:18px}
+  .radar-wrap #radar{width:240px;height:240px;flex:none}
+  #radar .grid-l{stroke:var(--rule);fill:none}
+  #radar .axis{stroke:var(--rule)}
+  #radar .poly{fill:rgba(46,82,71,.16);stroke:var(--green);stroke-width:1.5;transform:scale(.15);transform-origin:center;opacity:0;transition:transform 1.1s var(--ease),opacity .8s}
+  #radar.go .poly{transform:scale(1);opacity:1}
+  #radar .pt{fill:var(--green)}
+  #radar .lab{font-family:'Noto Serif KR';font-size:11px;fill:var(--ink-3)}
+  .ai-block{margin-bottom:50px}
+  .ai-block h3{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:19px;color:var(--ink);margin-bottom:6px}
+  .ai-block .subt{font-size:13.5px;color:var(--faint);margin-bottom:22px;font-weight:300}
+  .react-row{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-top:1px solid var(--rule);font-size:14.5px;color:var(--ink-2);font-weight:300}
+  .react-row:first-child{border-top:none}
+  .react-row .rl{width:150px;flex:none}
+  .react-row .pct{font-family:'Nanum Myeongjo',serif;font-weight:700;color:var(--ink);width:46px;text-align:right}
+  .ins{padding:20px 0;border-top:1px solid var(--rule)}
+  .ins .it{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:16px;color:var(--ink);margin-bottom:7px;display:flex;align-items:center;gap:10px}
+  .ins .it::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green-2);flex:none}
+  .ins .id{font-size:15px;color:var(--ink-3);line-height:2.05;font-weight:300;padding-left:17px}
+
+  /* ===== modal ===== */
+  .overlay{position:fixed;inset:0;background:rgba(20,17,13,.46);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:100;padding:24px}
+  .overlay.show{display:flex;animation:ofade .3s}
+  @keyframes ofade{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--paper);max-width:440px;width:100%;padding:44px 42px;position:relative;border-radius:20px;box-shadow:0 30px 70px rgba(0,0,0,.3);animation:mpop .45s var(--ease)}
+  @keyframes mpop{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+  .modal .mseal{width:48px;height:48px;margin-bottom:18px}
+  .modal h3{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:23px;color:var(--ink);margin-bottom:8px}
+  .modal .ms{font-size:14.5px;color:var(--ink-3);margin-bottom:26px;font-weight:300;line-height:1.9}
+  .modal .feat{font-size:14.5px;color:var(--ink-2);line-height:2.3;font-weight:300;margin-bottom:26px}
+  .modal .feat div{padding-left:18px;text-indent:-18px}
+  .modal .feat div::before{content:"· ";color:var(--green-2)}
+  .plan{display:flex;align-items:baseline;justify-content:space-between;padding:17px 0;border-top:1px solid var(--rule);cursor:pointer}
+  .plan:last-of-type{border-bottom:1px solid var(--rule)}
+  .plan .pn{font-size:15.5px;color:var(--ink-2);font-weight:400}
+  .plan.sel .pn{color:var(--ink);font-weight:500}
+  .plan .pn small{display:block;font-size:12.5px;color:var(--faint);font-weight:300;margin-top:2px}
+  .plan .pp{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:17px;color:var(--faint)}
+  .plan.sel .pp{color:var(--green)}
+  .modal .pay-btn{margin-top:28px;width:100%;border:none;background:var(--green);color:#F3F0E8;font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:16px;padding:17px;cursor:pointer;border-radius:12px;transition:.25s var(--ease)}
+  .modal .pay-btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(36,62,48,.3)}
+  .modal .close{position:absolute;top:22px;right:24px;border:none;background:none;font-size:20px;color:var(--faint);cursor:pointer}
+  .modal .fine{margin-top:14px;font-size:12px;color:var(--faint);text-align:center;font-weight:300}
+  .proc{text-align:center;padding:24px 0}
+  .proc .pm{width:70px;height:70px;margin:0 auto 6px}
+  .proc h3{margin:14px 0 6px}
+
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:60;display:none;background:rgba(243,240,232,.9);backdrop-filter:blur(10px);border-top:1px solid var(--rule);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+  .bottom-nav .bn{display:flex;justify-content:space-around;max-width:520px;margin:0 auto}
+  .bottom-nav button{border:none;background:none;font-family:'Noto Serif KR',serif;font-size:13.5px;color:var(--faint);cursor:pointer;font-weight:300;transition:color .2s}
+  .bottom-nav button.active{color:var(--ink);font-weight:500}
+
+  @media(max-width:680px){
+    .top-nav{display:none}
+    .bottom-nav{display:block}
+    .bar{padding:18px 22px 12px}
+    .wrap{padding:44px 24px 140px}
+    .reel-stage{height:calc(100vh - 64px)}.reel{height:calc(100vh - 64px)}
+    .reel-inner{padding:0 28px}
+    .motif{width:108px;height:108px;margin-bottom:20px}
+    .reel h2{font-size:27px}.reel .body{font-size:17px;line-height:2.2}
+    h1.title{font-size:29px}.reading h2{font-size:27px}.reading .body{font-size:17px;line-height:2.25}
+    .page-deco{display:none}.reel-art{right:-200px;opacity:.05}
+    .modal{padding:38px 26px}
+    .radar-wrap{justify-content:center}
+  }
+.pstats{display:flex;gap:42px;margin:26px 0 6px}
+  .pstat b{font-family:'Nanum Myeongjo',serif;font-weight:800;font-size:27px;color:var(--ink);display:block;line-height:1}
+  .pstat span{font-size:12.5px;color:var(--faint);letter-spacing:.04em}
+  .pitem{display:flex;gap:16px;align-items:flex-start;padding:22px 0;border-top:1px solid var(--rule);cursor:pointer;transition:transform .25s var(--ease)}
+  #ppane-works .pitem:first-child,#ppane-revs .pitem:first-child{border-top:none}
+  .pitem:hover{transform:translateX(6px)}
+  .pitem .pthumb{width:54px;height:54px;border-radius:12px;flex:none;overflow:hidden;background:var(--card)}
+  .pitem .pthumb svg{width:100%;height:100%}
+  .pitem .pi{flex:1;min-width:0}
+  .pitem .pt2{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:17px;color:var(--ink);line-height:1.4}
+  .pitem .pt2 .ty{font-family:'Noto Serif KR',serif;font-weight:300;font-size:12.5px;color:var(--green-2);margin-left:8px}
+  .pitem .pd2{font-size:13px;color:var(--faint);margin-top:5px}
+  .pitem .pd2 .star{color:var(--green-2);letter-spacing:.05em;margin-left:6px}
+  .pitem .quote{font-size:14.5px;color:var(--ink-2);line-height:1.95;font-weight:300;margin-top:8px}
+  .ai-cfg{margin-top:30px}
+  .scope-chips{display:flex;gap:10px;flex-wrap:wrap}
+  .scope-chips button{border:1px solid var(--rule);background:var(--card);color:var(--ink-3);font-family:'Noto Serif KR',serif;font-size:14px;padding:9px 16px;border-radius:999px;cursor:pointer;transition:.2s var(--ease)}
+  .scope-chips button:hover{transform:translateY(-2px)}
+  .scope-chips button.on{background:var(--green);color:#F3F0E8;border-color:var(--green)}
+  .work-pick .wp{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--rule);cursor:pointer}
+  .work-pick .wp:first-child{border-top:none}
+  .work-pick .wp .wthumb{width:40px;height:40px;border-radius:10px;overflow:hidden;flex:none;background:var(--card)}
+  .work-pick .wp .wthumb svg{width:100%;height:100%}
+  .work-pick .wp .wt{font-family:'Nanum Myeongjo',serif;font-weight:700;font-size:15px;color:var(--ink-3)}
+  .work-pick .wp.on .wt{color:var(--ink)}
+  .work-pick .wp .wdot{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--rule);margin-left:auto;flex:none}
+  .work-pick .wp.on .wdot{border-color:var(--green);background:var(--green)}
+  .ai-locked{margin-top:30px;padding:40px 0;color:var(--faint);font-size:14.5px;border-top:1px solid var(--rule)}
+  #sumEmpty{display:none}#pane-sum.no-data>*{display:none}#pane-sum.no-data>#sumEmpty{display:block}
+</style>
+</head>
+<body>
+<div class="ambient"><span class="b1"></span><span class="b2"></span></div>
+
+<header class="app">
+  <div class="bar">
+    <div class="logo" onclick="go('feed')"><span class="seal" data-motif="seal"></span>행간<span class="han">行間</span></div>
+    <nav class="top-nav" id="topnav">
+      <button data-nav="feed" class="active" onclick="go('feed')">둘러보기</button>
+      <button data-nav="write" onclick="go('write')">작품 쓰기</button>
+      <button data-nav="rank" onclick="go('rank')">랭킹</button>
+      <button data-nav="ai" onclick="go('ai')">AI 합평</button>
+      <button data-nav="profile" onclick="go('profile')">프로필</button>
+    </nav>
+  </div>
+</header>
+
+<section class="screen active" id="feed">
+  <div class="reel-bar">
+    <div class="ttoggle" id="sortSeg">
+      <button class="on" onclick="setSort(this,'random')">무작위로</button>
+      <span class="sepdot">·</span>
+      <button onclick="setSort(this,'recent')">최신순</button>
+    </div>
+    <div class="idx" id="reelIdx">01 / 08</div>
+  </div>
+  <div class="reel-stage" id="reelStage"></div>
+</section>
+
+<section class="screen" id="write">
+ <div class="wrap">
+  <div class="page-deco" data-motif="deco"></div>
+  <div class="eyebrow" data-rise>작품 쓰기</div>
+  <h1 class="title" data-rise>한 편을 적습니다</h1>
+  <p class="lede" data-rise>원고를 옮겨 적고, 독자에게 어떤 합평을 받고 싶은지 함께 남겨 두세요.</p>
+
+  <div class="field2" data-rise style="margin-top:46px">
+    <div class="flabel">형식</div>
+    <div class="pickline" id="typePick">
+      <div class="pickcard on" onclick="pickType(this)"><span class="pm" data-motif="poem"></span><span class="pt">시</span></div>
+      <div class="pickcard" onclick="pickType(this)"><span class="pm" data-motif="prose"></span><span class="pt">산문</span></div>
+    </div>
+  </div>
+  <div class="field2" data-rise><input class="lineput" placeholder="제목"></div>
+  <div class="field2" data-rise>
+    <div class="flabel">본문</div>
+    <textarea class="manuscript" placeholder="이곳에 한 자 한 자 옮겨 적습니다."></textarea>
+  </div>
+  <div class="field2" data-rise><input class="subput" placeholder="태그를 띄어쓰기로 ·  밤  이별  첫문장"></div>
+  <div class="field2" data-rise><input class="subput" placeholder="받고 싶은 합평 ·  예) 마지막 연의 여운이 자연스러운지"></div>
+  <div class="quiet-row" data-rise>
+    <div><div class="ql">독자 합평 받기</div><div class="qd">다른 독자가 이 글에 합평을 남길 수 있습니다</div></div>
+    <div class="switch on" onclick="this.classList.toggle('on')"></div>
+  </div>
+  <div class="row-actions" data-rise>
+    <button class="txt-link" style="color:var(--faint)">임시 저장</button>
+    <button class="btn-fill" onclick="submitWork()">합평실에 올리기</button>
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="detail">
+ <div class="wrap">
+  <button class="txt-link" style="color:var(--faint);font-size:14px;margin-bottom:34px" onclick="go('feed')" data-rise>← 둘러보기</button>
+  <div class="reading">
+    <div class="read-hero" id="dCover" data-rise></div>
+    <div class="cat" id="dCat" data-rise>시</div>
+    <h2 id="dTitle" data-rise>늦은 정거장</h2>
+    <div class="meta" id="dMeta" data-rise>윤지호 · 2시간 전</div>
+    <div class="body" id="dBody" data-rise>막차가 떠난 자리에
+가로등만 키를 낮춘다.
+
+나는 아직 부치지 못한 말을
+주머니 속에서 자꾸 만지작거리고,
+
+너는 이미
+다음 계절의 플랫폼에 서 있겠지.
+
+오지 않을 버스를 기다리는 일은
+어쩌면 가장 오래 너를 배웅하는 방법.</div>
+  </div>
+
+  <div class="ai-line" data-rise>
+    <div class="spark" data-motif="spark"></div>
+    <div class="t">AI 합평 분석</div>
+    <div class="d">내 글이 받은 합평과 내가 남긴 합평을 기간·작품별로 읽어 드립니다</div>
+    <button class="txt-link" onclick="go('ai')">AI 합평 열기 →</button>
+  </div>
+
+  <div class="sec-head" data-rise>
+    <div class="ttoggle" id="revTabs">
+      <button class="on" onclick="revTab(this,'rev')">독자 합평</button>
+      <span class="sepdot">·</span>
+      <button onclick="revTab(this,'sum')">종합</button>
+    </div>
+    <div class="count" id="dCount">합평 23편</div>
+  </div>
+
+  <div class="pane on" id="pane-rev">
+    <div id="revEmpty" data-rise style="display:none;padding:36px 0;color:var(--faint);font-size:15px">아직 도착한 합평이 없습니다. 첫 합평을 남겨 보세요.</div>
+    <div class="review" data-rise><div class="mono" style="background:var(--pine)">서</div><div class="rbody"><div class="rmeta">서이안<span class="star">★★★★☆</span></div><div class="rt">“막차가 떠난 자리”로 시작하는 장면이 좋아요. 다만 3연의 ‘다음 계절’은 앞의 정거장 이미지와 살짝 충돌하는 느낌이라, 한 번 더 다듬으면 여운이 깊어질 듯합니다.</div></div></div>
+    <div class="review" data-rise><div class="mono" style="background:var(--indigo)">한</div><div class="rbody"><div class="rmeta">한도윤<span class="star">★★★★★</span></div><div class="rt">마지막 두 행이 이 시를 살립니다. ‘배웅하는 방법’이라는 마무리가 정말 좋아요. 저라면 2연을 조금 줄여 마지막에 무게를 더 싣겠습니다.</div></div></div>
+    <div class="review" data-rise><div class="mono" style="background:var(--green-2)">민</div><div class="rbody"><div class="rmeta">정민주<span class="star">★★★★☆</span></div><div class="rt">‘주머니 속에서 만지작거리고’의 촉각적 묘사가 인상적이에요. 부치지 못한 ‘말’을 좀 더 구체적인 사물로 치환해도 좋을 것 같습니다.</div></div></div>
+    <div class="review" data-rise><div class="mono" style="background:var(--pine)">경</div><div class="rbody"><div class="rmeta">이수경<span class="star">★★★★☆</span></div><div class="rt">정거장을 ‘이별의 지속’으로 치환한 구조가 안정적입니다. 2연의 행갈이가 호흡을 끊으니 한 행으로 붙이는 것도 좋을 듯해요.</div></div></div>
+    <div class="review" data-rise><div class="mono" style="background:var(--indigo)">건</div><div class="rbody"><div class="rmeta">박건우<span class="star">★★★★★</span></div><div class="rt">완성도 높은 단시예요. ‘키를 낮춘다’는 가로등 의인화가 화자의 정서와 잘 포개집니다. 그대로 두고 싶은 작품.</div></div></div>
+  </div>
+
+  <div class="pane" id="pane-sum">
+    <div id="sumEmpty">아직 합평이 없어 종합할 내용이 없습니다.</div>
+    <div data-rise style="margin:10px 0 36px"><span class="big-avg"><span class="countup" data-to="4.4" data-dec="1">0</span><small>/ 5 · 합평 스물세 편</small></span></div>
+    <div class="sum-row" data-rise><span class="lbl">심상 · 이미지</span><span class="barwrap"><i data-w="92%"></i></span><span class="v countup" data-to="4.6" data-dec="1">0</span></div>
+    <div class="sum-row" data-rise><span class="lbl">운율 · 리듬</span><span class="barwrap"><i data-w="76%"></i></span><span class="v countup" data-to="3.8" data-dec="1">0</span></div>
+    <div class="sum-row" data-rise><span class="lbl">구조 · 전개</span><span class="barwrap"><i data-w="86%"></i></span><span class="v countup" data-to="4.3" data-dec="1">0</span></div>
+    <div class="sum-row" data-rise><span class="lbl">정서 전달</span><span class="barwrap"><i data-w="90%"></i></span><span class="v countup" data-to="4.5" data-dec="1">0</span></div>
+    <div class="words" data-rise>자주 닿은 말<br><span class="chip">마지막 연</span><span class="chip">여운</span><span class="chip">정거장</span><span class="chip">촉각 심상</span><span class="chip">2연의 호흡</span></div>
+    <div class="keypoints" data-rise>
+      <div>강점은 마지막 두 행의 마무리에 모였습니다</div>
+      <div>2연의 호흡과 분량을 다듬자는 제안이 많았습니다</div>
+      <div>추상어 ‘말’을 구체적 사물로 바꿔보길 권합니다</div>
+    </div>
+  </div>
+
+  <div class="compose" data-rise>
+    <div class="label">여백에 합평을 적어 둡니다</div>
+    <textarea class="manuscript small" placeholder="이 글을 읽고 떠오른 생각을 천천히 적어 보세요."></textarea>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:18px">
+      <div class="stars-pick" id="starPick"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+      <button class="txt-link" onclick="leaveReview()">합평 남기기 →</button>
+    </div>
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="rank">
+ <div class="wrap">
+  <div class="page-deco" data-motif="deco"></div>
+  <div class="eyebrow" data-rise>랭킹</div>
+  <h1 class="title" data-rise>이달의 글, 이달의 작가</h1>
+  <p class="lede" data-rise>독자 합평과 평점, 마음을 함께 헤아려 매긴 순위입니다.</p>
+  <div class="rank-toggles" data-rise>
+    <div class="ttoggle" id="periodSeg">
+      <button class="on" onclick="setPeriod(this,'all')">전체</button><span class="sepdot">·</span><button onclick="setPeriod(this,'month')">이번 달</button>
+    </div>
+    <div class="ttoggle" id="targetSeg">
+      <button class="on" onclick="setTarget(this,'author')">작가</button><span class="sepdot">·</span><button onclick="setTarget(this,'work')">작품</button>
+    </div>
+  </div>
+  <div class="rank-note" id="rankNote" data-rise>전체 누적 · 작가 순위</div>
+  <div id="rankList"></div>
+ </div>
+</section>
+
+<section class="screen" id="profile">
+ <div class="wrap">
+  <div class="profile" data-rise>
+    <div class="pmono">민</div>
+    <div style="flex:1;min-width:0"><span class="nm">강모민</span><div class="em">momin108902@gmail.com</div></div>
+    <button class="txt-link" style="color:var(--faint);font-size:14px" onclick="go('settings')">설정 →</button>
+    <span class="subm">AI 합평 분석 구독 중 · 다음 결제 7월 8일</span>
+  </div>
+  <div class="pstats" data-rise id="profStats">
+    <div class="pstat"><b class="countup" data-to="3">0</b><span>작품</span></div>
+    <div class="pstat"><b class="countup" data-to="0">0</b><span>받은 합평</span></div>
+    <div class="pstat"><b class="countup" data-to="0">0</b><span>남긴 합평</span></div>
+  </div>
+  <div class="sec-head" data-rise style="margin-top:38px">
+    <div class="ttoggle" id="profTabs">
+      <button class="on" onclick="profTab(this,'works')">내 작품</button>
+      <span class="sepdot">·</span>
+      <button onclick="profTab(this,'revs')">내 합평</button>
+    </div>
+  </div>
+  <div class="pane on" id="ppane-works"></div>
+  <div class="pane" id="ppane-revs"></div>
+ </div>
+</section>
+
+<section class="screen" id="settings">
+ <div class="wrap">
+  <button class="txt-link" style="color:var(--faint);font-size:14px;margin-bottom:30px" onclick="go('profile')" data-rise>← 프로필</button>
+  <div class="eyebrow" data-rise>설정</div>
+  <h1 class="title" data-rise>환경 설정</h1>
+  <div class="set-group" data-rise>
+    <div class="gh">합평 · 읽기</div>
+    <div class="set-row">
+      <div class="l"><div class="t">둘러보기 기본 순서</div><div class="d">처음 열 때 보여줄 정렬</div></div>
+      <div class="c"><div class="ttoggle" id="setSort"><button class="on" onclick="pick(this,'#setSort')">무작위</button><span class="sepdot">·</span><button onclick="pick(this,'#setSort')">최신순</button></div></div>
+    </div>
+    <div class="set-row"><div class="l"><div class="t">새 합평 알림</div><div class="d">내 글에 합평이 닿으면 알려드립니다</div></div><div class="c"><div class="switch on" onclick="this.classList.toggle('on')"></div></div></div>
+    <div class="set-row"><div class="l"><div class="t">올린 글 자동 공개</div><div class="d">작품을 독자 합평에 바로 띄웁니다</div></div><div class="c"><div class="switch on" onclick="this.classList.toggle('on')"></div></div></div>
+  </div>
+  <div class="set-group" data-rise>
+    <div class="gh">AI 합평 · 멤버십</div>
+    <div class="set-row"><div class="l"><div class="t">지금 이용 중</div><div class="d">월 구독</div></div><div class="c"><span class="val">9,900원 / 월</span></div></div>
+    <div class="set-row clickable" onclick="openPay()"><div class="l"><div class="t">플랜 · 결제 수단</div><div class="d">단건 / 월 구독 전환, 카드 관리</div></div><div class="c"><span class="arr">›</span></div></div>
+    <div class="set-row clickable" onclick="go('ai')"><div class="l"><div class="t">내 분석 리포트</div><div class="d">결제한 글의 AI 합평 다시 읽기</div></div><div class="c"><span class="val">세 편</span><span class="arr">›</span></div></div>
+  </div>
+  <div class="set-group" data-rise>
+    <div class="gh">알림</div>
+    <div class="set-row"><div class="l"><div class="t">랭킹 진입 소식</div><div class="d">순위에 오르면 알려드립니다</div></div><div class="c"><div class="switch on" onclick="this.classList.toggle('on')"></div></div></div>
+    <div class="set-row"><div class="l"><div class="t">이메일 다이제스트</div><div class="d">매주 합평 요약을 메일로</div></div><div class="c"><div class="switch" onclick="this.classList.toggle('on')"></div></div></div>
+  </div>
+  <div class="set-group" data-rise>
+    <div class="gh">계정</div>
+    <div class="set-row clickable"><div class="l"><div class="t">언어</div></div><div class="c"><span class="val">한국어</span><span class="arr">›</span></div></div>
+    <div class="set-row clickable"><div class="l"><div class="t">개인정보 · 약관</div></div><div class="c"><span class="arr">›</span></div></div>
+    <div class="set-row clickable"><div class="l"><div class="t danger">로그아웃</div></div><div class="c"><span class="arr">›</span></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="screen" id="ai">
+ <div class="wrap">
+  <div class="page-deco" data-motif="deco"></div>
+  <div class="eyebrow" data-rise>AI 합평</div>
+  <h1 class="title" data-rise>합평을 읽어 드립니다</h1>
+  <p class="lede" data-rise>내 글이 받은 합평, 또는 내가 남긴 합평을 기간·작품별로 모아 한 편의 분석으로 정리합니다.</p>
+
+  <div class="ai-cfg" data-rise>
+    <div class="flabel">무엇을 분석할까요</div>
+    <div class="ttoggle" id="aiTarget">
+      <button class="on" onclick="setAiTarget(this,'received')">내 글이 받은 합평</button>
+      <span class="sepdot">·</span>
+      <button onclick="setAiTarget(this,'written')">내가 남긴 합평</button>
+    </div>
+  </div>
+  <div class="ai-cfg" data-rise>
+    <div class="flabel">범위</div>
+    <div class="ttoggle" id="aiMode">
+      <button class="on" onclick="setAiMode(this,'period')">기간별</button>
+      <span class="sepdot">·</span>
+      <button onclick="setAiMode(this,'work')">글별</button>
+    </div>
+    <div id="aiScope" style="margin-top:18px"></div>
+  </div>
+
+  <button class="btn-fill" data-rise onclick="analyzeRun()" style="margin-top:20px">이 조건으로 분석 받기</button>
+  <div id="aiReport" style="margin-top:8px"></div>
+ </div>
+</section>
+
+<div class="overlay" id="payOverlay">
+  <div class="modal" id="payModal">
+    <button class="close" onclick="closePay()">✕</button>
+    <div class="mseal" data-motif="spark"></div>
+    <h3>AI 합평 분석</h3>
+    <p class="ms">독자 합평을 한데 모아, 이 한 편을 깊이 읽어 드립니다.</p>
+    <div class="feat">
+      <div>심상 · 운율 · 구조 · 정서 · 독창성, 다섯 결의 읽기</div>
+      <div>합평의 합의점과 갈림길을 스스로 정리</div>
+      <div>지켜야 할 자리와 손볼 자리의 우선순위</div>
+      <div>비슷한 결의 글 가운데 놓인 자리</div>
+    </div>
+    <div class="plan sel" onclick="selPlan(this,'2900')"><div class="pn">단건 분석<small>이 글 한 편</small></div><div class="pp">2,900원</div></div>
+    <div class="plan" onclick="selPlan(this,'9900')"><div class="pn">월 구독<small>한 달 무제한 분석</small></div><div class="pp">9,900원</div></div>
+    <button class="pay-btn" onclick="doPay()"><span id="payBtnText">2,900원으로 분석 받기</span></button>
+    <p class="fine">결제 즉시 분석이 시작됩니다 · 언제든 해지 가능</p>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <div class="bn">
+    <button class="active" data-bnav="feed" onclick="go('feed')">둘러보기</button>
+    <button data-bnav="write" onclick="go('write')">쓰기</button>
+    <button data-bnav="rank" onclick="go('rank')">랭킹</button>
+    <button data-bnav="ai" onclick="go('ai')">AI 합평</button>
+    <button data-bnav="profile" onclick="go('profile')">프로필</button>
+  </div>
+</nav>
+
+<script>
+  /* ===== UI 아이콘(고정) ===== */
+  const MOTIF = {
+    poem:`<svg viewBox="0 0 100 100"><path d="M30 74 Q60 58 74 26" stroke="#243E30" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="74" cy="26" r="5" fill="#2E5247"/><line x1="30" y1="74" x2="41" y2="68" stroke="#243E30" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+    prose:`<svg viewBox="0 0 100 100"><path d="M50 32 Q34 24 22 30 V72 Q34 66 50 74 Q66 66 78 72 V30 Q66 24 50 32 Z" fill="#CDD5C4" stroke="#243E30" stroke-width="2.2"/><line x1="50" y1="32" x2="50" y2="74" stroke="#243E30" stroke-width="2"/></svg>`,
+    seal:`<svg viewBox="0 0 100 100"><rect x="12" y="12" width="76" height="76" rx="16" fill="#243E30"/><text x="50" y="70" text-anchor="middle" font-family="Nanum Myeongjo,serif" font-weight="800" font-size="50" fill="#F3F0E8">行</text></svg>`,
+    spark:`<svg viewBox="0 0 100 100"><g stroke="#2E5247" stroke-width="3" stroke-linecap="round"><line x1="50" y1="22" x2="50" y2="78"/><line x1="22" y1="50" x2="78" y2="50"/><line x1="32" y1="32" x2="68" y2="68"/><line x1="68" y1="32" x2="32" y2="68"/></g><circle cx="50" cy="50" r="7" fill="#243E30"/></svg>`,
+    deco:`<svg viewBox="0 0 100 100"><circle class="riso" cx="58" cy="42" r="30" fill="#2E5247" opacity=".5"/><circle cx="58" cy="42" r="30" fill="none" stroke="#243E30" stroke-width="1" opacity=".4"/><circle cx="58" cy="42" r="20" fill="none" stroke="#243E30" stroke-width="1" opacity=".3"/></svg>`
+  };
+  function injectMotifs(root){(root||document).querySelectorAll('[data-motif]').forEach(el=>{el.innerHTML=MOTIF[el.dataset.motif]||'';});}
+
+  /* ===== 절차적 표지 생성 (어떤 글이든 시드로 그려냄) ===== */
+  function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+  function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  const FILLS=['#2E5247','#2B3A55','#3C5C49','#243E30'];
+  function cover(seed){
+    const rnd=mulberry32(hash(seed||'행간'));
+    const R=(a,b)=>a+rnd()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1)), F1=(n)=>n.toFixed(1);
+    let c1=FILLS[RI(0,3)], c2; do{c2=FILLS[RI(0,3)];}while(c2===c1);
+    const style=RI(0,5); let s='';
+    const disc=(x,y,r,c,o)=>`<circle class="riso" cx="${F1(x)}" cy="${F1(y)}" r="${F1(r)}" fill="${c}" opacity="${o.toFixed(2)}"/>`;
+    if(style===0){ // 천체
+      const x=R(46,66),y=R(28,44),r=R(20,27);
+      s+=disc(x,y,r,c1,R(.6,.85))+disc(x+R(6,12),y-R(2,8),r,c2,R(.35,.5));
+      s+=`<line x1="14" y1="${F1(R(66,76))}" x2="86" y2="${F1(R(66,76))}" stroke="#1A1A1A" stroke-width="2" data-draw/>`;
+      if(rnd()>.5)s+=`<circle cx="${F1(R(22,40))}" cy="${F1(R(55,68))}" r="3.5" fill="#3C5C49"/>`;
+    } else if(style===1){ // 빗줄기
+      s+=disc(R(40,60),R(38,52),R(26,32),c1,R(.18,.28));
+      let g='<g stroke="#1A1A1A" stroke-width="1.5" data-draw>',n=RI(4,7),sl=R(14,24);
+      for(let i=0;i<n;i++){const x=18+i*(64/(n-1))+R(-4,4);g+=`<line x1="${F1(x)}" y1="${F1(R(14,22))}" x2="${F1(x-sl)}" y2="${F1(R(40,48))}"/>`;}
+      s+=g+'</g>';
+    } else if(style===2){ // 물결
+      const cx=R(42,60),cy=R(42,56);s+=disc(cx-R(4,10),cy-R(4,10),R(9,14),c1,R(.5,.7));
+      let g='<g fill="none" stroke="#1A1A1A" stroke-width="1.4" data-draw>',k=RI(3,4);
+      for(let i=1;i<=k;i++)g+=`<circle cx="${F1(cx)}" cy="${F1(cy)}" r="${F1(12*i)}"/>`;
+      s+=g+'</g>';
+    } else if(style===3){ // 언덕
+      s+=disc(R(48,66),R(26,40),R(15,20),c1,R(.55,.78));
+      let g='<g fill="none" stroke="#1A1A1A" stroke-width="1.6" data-draw>',k=RI(2,3);
+      for(let i=0;i<k;i++){const y=58+i*9;g+=`<path d="M12 ${F1(y)} Q${F1(R(36,54))} ${F1(y-R(16,26))} 88 ${F1(y)}"/>`;}
+      s+=g+'</g>';
+    } else if(style===4){ // 씨앗·점
+      s+=disc(R(42,60),R(40,54),R(20,27),c1,R(.5,.72));
+      let g=`<g fill="${c2}">`,n=RI(6,10);
+      for(let i=0;i<n;i++)g+=`<circle cx="${F1(R(16,84))}" cy="${F1(R(16,84))}" r="${F1(R(1.6,3.2))}"/>`;
+      s+=g+'</g>';
+    } else { // 획·붓질
+      s+=disc(R(44,62),R(34,48),R(16,22),c1,R(.5,.7));
+      let g='<g fill="none" stroke="#1A1A1A" stroke-linecap="round" data-draw>',k=RI(2,3);
+      for(let i=0;i<k;i++){const y=30+i*16;g+=`<path d="M${F1(R(16,26))} ${F1(y)} Q50 ${F1(y+R(-10,10))} ${F1(R(74,86))} ${F1(y+R(6,16))}" stroke-width="${F1(R(2,3.4))}"/>`;}
+      s+=g+'</g>';
+    }
+    return `<svg viewBox="0 0 100 100">${s}</svg>`;
+  }
+  function injectCovers(root){(root||document).querySelectorAll('[data-cover]').forEach(el=>{el.innerHTML=cover(el.dataset.cover);});}
+
+  /* ===== 작품 ===== */
+  const works = [
+    {type:'poem', title:'늦은 정거장', author:'윤지호', when:'2시간 전', reviews:23, likes:'1.2천',
+     body:'막차가 떠난 자리에\n가로등만 키를 낮춘다.\n\n나는 아직 부치지 못한 말을\n주머니 속에서 자꾸 만지작거리고,\n\n너는 이미\n다음 계절의 플랫폼에 서 있겠지.\n\n오지 않을 버스를 기다리는 일은\n어쩌면 가장 오래 너를 배웅하는 방법.'},
+    {type:'prose', title:'할머니의 부엌', author:'정세라', when:'4시간 전', reviews:11, likes:'843',
+     body:'그 부엌에서는 늘 무언가 끓고 있었다. 된장이거나, 시간이거나, 우리가 모르는 어떤 기다림이거나.\n\n나는 식탁 모서리에 앉아 그 김을 바라보는 것을 좋아했다. 김은 천천히 천장으로 올라가 사라졌고, 할머니는 그것을 한 번도 아깝다고 하지 않았다.\n\n사라지는 것들에게도 제 몫의 온기가 있다는 것을, 나는 그 부엌에서 배웠다.'},
+    {type:'poem', title:'유리창 안쪽', author:'김도경', when:'어제', reviews:34, likes:'2.1천',
+     body:'비가 오면\n바깥이 더 선명해진다\n\n젖지 않는 것들의\n슬픔에 대하여\n\n나는 오래\n생각하는 사람이 된다'},
+    {type:'prose', title:'7번 출구', author:'한여울', when:'어제', reviews:7, likes:'512',
+     body:'우리는 늘 같은 출구에서 헤어졌다. 지하의 어둠을 함께 빠져나와, 각자의 빛으로 흩어지는 일.\n\n7번 출구. 그 숫자는 이제 내게 하나의 계절이 되었다.'},
+    {type:'poem', title:'겨울 편지', author:'오민', when:'2일 전', reviews:21, likes:'1.5천',
+     body:'손끝이 시린 건\n네 이름을 너무 오래\n적었기 때문이라고\n\n그렇게 적어 두고\n나는 또 한 계절을 난다'},
+    {type:'prose', title:'고양이가 사는 골목', author:'배수안', when:'3일 전', reviews:13, likes:'967',
+     body:'골목은 고양이의 것이었다. 우리는 잠시 빌려 지나가는 사람일 뿐.\n\n그 사실을 인정하고 나서야, 나는 비로소 골목을 사랑하게 되었다.'},
+    {type:'poem', title:'정오의 그늘', author:'서지우', when:'3일 전', reviews:28, likes:'1.8천',
+     body:'가장 밝을 때\n가장 짙은 그늘을 가진다는 것\n\n나무는\n알고 있었다'},
+    {type:'prose', title:'이사', author:'문하린', when:'4일 전', reviews:9, likes:'621',
+     body:'박스를 다 풀고 나서야 알았다. 정작 가져오지 못한 것은 짐이 아니었다는 걸.\n\n새 집의 빈 벽을 바라보며, 나는 두고 온 것들의 목록을 천천히 헤아렸다.'},
+    {type:'poem', title:'창문 너머', author:'강모민', when:'1일 전', reviews:14, likes:'430',
+     body:'창문 너머\n계절이 바뀌는 걸\n나는 늘 늦게 안다\n\n네가 떠난 자리에도\n꽃은 피었다고\n누군가 적어 두었다'},
+    {type:'prose', title:'오후 네 시의 빛', author:'강모민', when:'6일 전', reviews:8, likes:'260',
+     body:'오후 네 시가 되면 거실 바닥에 긴 빛이 들었다. 나는 그 빛을 밟지 않으려 애쓰며 걸었다.\n\n사라질 것을 아끼는 마음은, 어쩌면 그런 작은 조심에서 시작되는지도 모른다.'},
+    {type:'poem', title:'밤의 목록', author:'강모민', when:'2주 전', reviews:21, likes:'700',
+     body:'잠들기 전 나는\n오늘 잃어버린 것들을 센다\n\n작은 말 하나\n건네지 못한 안부\n그리고 너의 이름\n\n목록은 늘\n나보다 먼저 잠든다'},
+  ];
+  let curSort='random', order=[...works.keys()];
+  const isPoem=t=>t==='poem';
+  const pad2=n=>String(n).padStart(2,'0');
+  const seedOf=w=>w.title+'|'+w.author;
+
+  function reelHTML(i, idx){
+    const w=works[i], m=cover(seedOf(w));
+    const cat=isPoem(w.type)?'시':'산문';
+    const _l=w.body.split('\n').length, _c=w.body.replace(/\n/g,'').length, _long=_l>8||_c>240;
+    const clamp=_long?'clamp':'';
+    const more=!_long?'':`<button class="more anim" style="transition-delay:.34s" onclick="event.stopPropagation();openDetail(${i})">더보기</button>`;
+    const words=w.title.split(' ').map((wd,wi)=>`<span class="rv"><i style="transition-delay:${(.24+wi*.08).toFixed(2)}s">${wd}</i></span>`).join(' ');
+    const hint = idx<order.length-1 ? `아래로 — 다음 글` : `처음으로 돌아가 다시 펼쳐 보세요`;
+    return `<div class="reel" data-idx="${idx}">
+      <div class="reel-art">${m}</div>
+      <div class="reel-inner">
+        <div class="motif anim" style="transition-delay:.05s">${m}</div>
+        <div class="cat anim" style="transition-delay:.14s">${cat}</div>
+        <h2 onclick="openDetail(${i})" style="cursor:pointer">${words}</h2>
+        <div class="body ${clamp} anim" style="transition-delay:.3s">${w.body}</div>
+        ${more}
+        <div class="byline anim" style="transition-delay:.42s"><span class="nm">${w.author}</span> · ${w.when}</div>
+        <div class="acts anim" style="transition-delay:.5s">
+          <button class="read" onclick="openDetail(${i})">합평 ${w.reviews}</button>
+          <span class="mid">·</span>
+          <button class="lk" onclick="this.classList.toggle('on')">마음 ${w.likes}</button>
+          <span class="mid">·</span>
+          <button onclick="event.preventDefault()">갈무리</button>
+          <span class="mid">·</span>
+          <button class="read" onclick="openDetail(${i})">합평 읽기 →</button>
+        </div>
+        <div class="next-hint anim" style="transition-delay:.6s">${hint}</div>
+      </div>
+    </div>`;
+  }
+  let io;
+  function renderReels(){
+    order = curSort==='random' ? [...works.keys()].sort(()=>Math.random()-0.5) : [...works.keys()];
+    const stage=document.getElementById('reelStage');
+    stage.innerHTML=order.map((i,idx)=>reelHTML(i,idx)).join('');
+    stage.scrollTop=0; updateIdx(0);
+    if(io) io.disconnect();
+    io=new IntersectionObserver(es=>{es.forEach(e=>{
+      if(e.isIntersecting){e.target.classList.add('show');updateIdx(+e.target.dataset.idx);}
+      else e.target.classList.remove('show');
+    });},{root:stage,threshold:.5});
+    document.querySelectorAll('.reel').forEach(r=>io.observe(r));
+    requestAnimationFrame(()=>{const f=document.querySelector('.reel');if(f)f.classList.add('show');});
+  }
+  function updateIdx(idx){document.getElementById('reelIdx').textContent=pad2(idx+1)+' / '+pad2(order.length);}
+  function setSort(btn,v){curSort=v;document.querySelectorAll('#sortSeg button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderReels();}
+
+  /* ===== 새 글 올리기 (표지 자동 생성 데모) ===== */
+  let newType='poem';
+  function submitWork(){
+    const title=(document.querySelector('#write .lineput').value||'').trim()||'제목 없는 글';
+    const body=(document.querySelector('#write .manuscript').value||'').trim()||'아직 비어 있는 원고입니다. 첫 문장을 천천히 적어 보세요.';
+    works.unshift({type:newType,title,author:'강모민',when:'방금',reviews:0,likes:'0',body});
+    document.querySelector('#write .lineput').value='';
+    document.querySelector('#write .manuscript').value='';
+    curSort='recent';
+    document.querySelectorAll('#sortSeg button').forEach((b,i)=>b.classList.toggle('on',i===1));
+    renderReels();
+    go('feed');
+  }
+
+  /* ===== 애니메이션 ===== */
+  function countUp(el){
+    const to=parseFloat(el.dataset.to), dec=el.dataset.dec?+el.dataset.dec:0, suf=el.dataset.suf||'';
+    const st=performance.now(), dur=950;
+    function tick(now){const p=Math.min(1,(now-st)/dur);const e=1-Math.pow(1-p,3);el.textContent=(to*e).toFixed(dec)+suf;if(p<1)requestAnimationFrame(tick);}
+    requestAnimationFrame(tick);
+  }
+  function animateEls(box){
+    const rises=[...box.querySelectorAll('[data-rise]')];
+    rises.forEach((el,i)=>{el.classList.remove('inview');el.style.transitionDelay=Math.min(i*55,460)+'ms';});
+    requestAnimationFrame(()=>rises.forEach(el=>el.classList.add('inview')));
+    box.querySelectorAll('.barwrap i[data-w]').forEach(b=>{b.style.width='0';});
+    requestAnimationFrame(()=>setTimeout(()=>box.querySelectorAll('.barwrap i[data-w]').forEach(b=>b.style.width=b.dataset.w),120));
+    setTimeout(()=>box.querySelectorAll('.countup').forEach(countUp),260);
+  }
+
+  /* ===== 레이더 차트 ===== */
+  function buildRadar(vals,labs){
+    const svg=document.getElementById('radar'); if(!svg)return;
+    const cx=120,cy=120,R=86;
+    const ang=i=>(-90+i*72)*Math.PI/180;
+    let s='';
+    [0.34,0.67,1].forEach(g=>{let p='';for(let i=0;i<5;i++){const x=cx+R*g*Math.cos(ang(i)),y=cy+R*g*Math.sin(ang(i));p+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);}s+=`<path class="grid-l" d="${p}Z"/>`;});
+    for(let i=0;i<5;i++){const x=cx+R*Math.cos(ang(i)),y=cy+R*Math.sin(ang(i));s+=`<line class="axis" x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`;
+      const lx=cx+(R+16)*Math.cos(ang(i)),ly=cy+(R+16)*Math.sin(ang(i));s+=`<text class="lab" x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle">${labs[i]}</text>`;}
+    let dp='';const pts=[];for(let i=0;i<5;i++){const r=R*vals[i]/100,x=cx+r*Math.cos(ang(i)),y=cy+r*Math.sin(ang(i));pts.push([x,y]);dp+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);}
+    s+=`<path class="poly" d="${dp}Z"/>`;
+    pts.forEach(p=>s+=`<circle class="pt" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5"/>`);
+    svg.innerHTML=s;
+  }
+
+  /* ===== 랭킹 ===== */
+  const RANK = {
+    author:{
+      all:[{n:'김도경',works:38,avg:4.7,score:9820,d:'same'},{n:'서지우',works:31,avg:4.6,score:9140,d:'up'},{n:'윤지호',works:27,avg:4.5,score:8730,d:'up'},{n:'오민',works:24,avg:4.5,score:8010,d:'down'},{n:'정세라',works:22,avg:4.4,score:7650,d:'same'},{n:'배수안',works:19,avg:4.3,score:6980,d:'up'},{n:'문하린',works:17,avg:4.3,score:6420,d:'down'},{n:'한여울',works:15,avg:4.2,score:5870,d:'same'}],
+      month:[{n:'서지우',works:6,avg:4.8,score:1840,d:'up'},{n:'윤지호',works:5,avg:4.6,score:1610,d:'up'},{n:'배수안',works:4,avg:4.7,score:1490,d:'up'},{n:'김도경',works:4,avg:4.5,score:1380,d:'down'},{n:'오민',works:5,avg:4.4,score:1270,d:'same'},{n:'정세라',works:3,avg:4.5,score:1130,d:'up'},{n:'문하린',works:3,avg:4.2,score:980,d:'down'},{n:'한여울',works:2,avg:4.3,score:760,d:'same'}]
+    },
+    work:{
+      all:[{t:'poem',title:'유리창 안쪽',author:'김도경',rev:312,score:9.4,d:'same'},{t:'poem',title:'정오의 그늘',author:'서지우',rev:288,score:9.2,d:'up'},{t:'poem',title:'늦은 정거장',author:'윤지호',rev:264,score:9.0,d:'up'},{t:'prose',title:'할머니의 부엌',author:'정세라',rev:241,score:8.8,d:'down'},{t:'poem',title:'겨울 편지',author:'오민',rev:228,score:8.7,d:'same'},{t:'prose',title:'고양이가 사는 골목',author:'배수안',rev:197,score:8.5,d:'up'},{t:'prose',title:'이사',author:'문하린',rev:176,score:8.3,d:'down'},{t:'prose',title:'7번 출구',author:'한여울',rev:154,score:8.1,d:'same'}],
+      month:[{t:'poem',title:'늦은 정거장',author:'윤지호',rev:88,score:9.3,d:'up'},{t:'poem',title:'정오의 그늘',author:'서지우',rev:81,score:9.1,d:'up'},{t:'prose',title:'고양이가 사는 골목',author:'배수안',rev:73,score:8.9,d:'up'},{t:'poem',title:'유리창 안쪽',author:'김도경',rev:69,score:8.8,d:'down'},{t:'poem',title:'겨울 편지',author:'오민',rev:62,score:8.6,d:'same'},{t:'prose',title:'할머니의 부엌',author:'정세라',rev:54,score:8.5,d:'up'},{t:'prose',title:'이사',author:'문하린',rev:41,score:8.2,d:'down'},{t:'prose',title:'7번 출구',author:'한여울',rev:33,score:7.9,d:'same'}]
+    }
+  };
+  const monoC=['#2E5247','#2B3A55','#3C5C49'];
+  let rkPeriod='all', rkTarget='author';
+  const dl=d=> d==='up'?'<span class="dl up">↑</span>':d==='down'?'<span class="dl down">↓</span>':'<span class="dl same">·</span>';
+  function renderRank(){
+    const data=RANK[rkTarget][rkPeriod];
+    document.getElementById('rankNote').textContent=(rkPeriod==='all'?'전체 누적':'2026년 6월')+' · '+(rkTarget==='author'?'작가 순위':'작품 순위');
+    document.getElementById('rankList').innerHTML=data.map((x,i)=>{
+      const rank=i+1, top=i<3?'top':'';
+      if(rkTarget==='author'){
+        return `<div class="rank-row ${top}" data-rise onclick="go('detail')"><div class="rk">${rank}</div><div class="thumb mono" style="background:${monoC[i%3]}">${x.n.charAt(0)}</div><div class="ri"><div class="rn">${x.n}</div><div class="rd">작품 ${x.works}편 · 평균 ★${x.avg}</div></div>${dl(x.d)}<div class="rs"><b>${x.score.toLocaleString()}</b><span>합평 점수</span></div></div>`;
+      }else{
+        const ty=x.t==='poem'?'시':'산문';
+        return `<div class="rank-row ${top}" data-rise onclick="go('detail')"><div class="rk">${rank}</div><div class="thumb">${cover(x.title+'|'+x.author)}</div><div class="ri"><div class="rn">${x.title}<span class="ty">${ty}</span></div><div class="rd">${x.author} · 합평 ${x.rev}편</div></div>${dl(x.d)}<div class="rs"><b>${x.score}</b><span>합평 지수</span></div></div>`;
+      }
+    }).join('');
+    animateEls(document.getElementById('rankList'));
+  }
+  function setPeriod(btn,v){rkPeriod=v;document.querySelectorAll('#periodSeg button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderRank();}
+  function setTarget(btn,v){rkTarget=v;document.querySelectorAll('#targetSeg button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');renderRank();}
+
+  /* ===== nav ===== */
+  const myReviews=[
+    {title:'유리창 안쪽',author:'김도경',type:'시',when:'2일 전',stars:'★★★★★',text:'“비가 오면 바깥이 더 선명해진다”는 첫 두 행이 시 전체를 끌고 갑니다. 젖지 않는 것들의 슬픔이라는 표현이 오래 남았어요.'},
+    {title:'할머니의 부엌',author:'정세라',type:'산문',when:'5일 전',stars:'★★★★☆',text:'사라지는 것들에게도 온기가 있다는 마지막 문장이 좋았어요. 다만 가운데 단락을 조금 줄이면 여운이 더 깊겠습니다.'},
+    {title:'정오의 그늘',author:'서지우',type:'시',when:'1주 전',stars:'★★★★☆',text:'가장 밝을 때 가장 짙은 그늘을 가진다는 압축이 인상적입니다. 마지막 행의 여백도 좋았어요.'},
+  ];
+  function pitemWork(w,i){return `<div class="pitem" data-rise onclick="openDetail(${i})"><div class="pthumb">${cover(seedOf(w))}</div><div class="pi"><div class="pt2">${w.title}<span class="ty">${isPoem(w.type)?'시':'산문'}</span></div><div class="pd2">${w.when} · 합평 ${w.reviews} · 마음 ${w.likes}</div></div></div>`;}
+  function pitemRev(r){return `<div class="pitem" data-rise onclick="openByTitle('${r.title}')"><div class="pthumb">${cover(r.title+'|'+r.author)}</div><div class="pi"><div class="pt2">${r.title}<span class="ty">${r.type}</span></div><div class="pd2">${r.author}의 글에 남김 · ${r.when}<span class="star">${r.stars}</span></div><div class="quote">\u201c${r.text.replace(/^\u201c|\u201d$/g,'')}\u201d</div></div></div>`;}
+  function openByTitle(t){const i=works.findIndex(w=>w.title===t);openDetail(i>=0?i:0);}
+  function renderProfile(){
+    const mine=works.map((w,i)=>[w,i]).filter(o=>o[0].author==='강모민');
+    document.getElementById('ppane-works').innerHTML = mine.length?mine.map(o=>pitemWork(o[0],o[1])).join(''):'<div style="padding:36px 0;color:var(--faint);font-size:15px">아직 올린 작품이 없습니다.</div>';
+    document.getElementById('ppane-revs').innerHTML = myReviews.map(pitemRev).join('');
+    const recv=mine.reduce((s,o)=>s+(o[0].reviews||0),0);
+    const st=document.querySelectorAll('#profStats b');
+    if(st[0]){st[0].dataset.to=mine.length;st[1].dataset.to=recv;st[2].dataset.to=myReviews.length;st.forEach(b=>b.textContent='0');}
+  }
+  function profTab(btn,p){document.querySelectorAll('#profTabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('ppane-works').classList.toggle('on',p==='works');document.getElementById('ppane-revs').classList.toggle('on',p==='revs');animateEls(document.getElementById(p==='works'?'ppane-works':'ppane-revs'));}
+  /* ===== AI 합평 분석 ===== */
+  let aiTarget='received', aiMode='period', aiPeriod='month', aiWorkSel=0;
+  const PERIOD_LABEL={week:'이번 주',month:'이번 달',year:'올해',all:'전체 기간'};
+  const AIDATA={
+    received:{ labs:['심상','운율','구조','정서','독창'],
+      counts:{week:[2,9],month:[5,41],year:[12,131],all:[14,168]},
+      vals:{week:[90,74,82,88,80],month:[92,78,85,90,81],year:[89,80,86,88,83],all:[90,79,85,89,82]},
+      sentiment:[82,13,5],
+      insights:[
+        {t:'결말을 건드리지 말 것',d:'기간 내 합평의 78%가 마지막 연·문장을 강점으로 꼽았습니다. 수정할 때 가장 먼저 지켜야 할 자리입니다.'},
+        {t:'중반부 호흡이 공통 과제',d:'여러 글에서 가운데 단락·연의 호흡을 줄이라는 제안이 반복됩니다.'},
+        {t:'심상이 당신의 무기',d:'촉각·시각 심상에 대한 호평이 글마다 이어집니다. 강점을 더 밀어붙여도 좋습니다.'},
+      ], word:'여운 · 마지막 연 · 호흡 · 촉각 심상 · 정거장' },
+    written:{ labs:['표현','감정','구조','구체성','따뜻함'],
+      counts:{week:[0,3],month:[0,14],year:[0,39],all:[0,52]},
+      vals:{week:[86,92,70,74,85],month:[88,90,72,76,84],year:[87,89,74,78,86],all:[88,90,73,77,85]},
+      stat:{star:'4.3',len:'2.1문장'},
+      insights:[
+        {t:'당신은 끝맺음에 주목합니다',d:'남긴 합평의 64%가 작품의 마지막 행·문장을 언급합니다.'},
+        {t:'구조보다 정서에 무게',d:'형식 지적보다 감정·여운에 대한 코멘트가 두드러집니다.'},
+        {t:'따뜻하지만 분명한 톤',d:'칭찬 뒤에 한 가지 제안을 덧붙이는 패턴이 안정적입니다.'},
+      ], word:'여운 · 마지막 · 호흡 · 심상 · 그대로' }
+  };
+  function aiScopeList(){
+    if(aiTarget==='received') return works.filter(w=>w.author==='강모민').map(w=>({title:w.title,type:w.type,author:w.author}));
+    return myReviews.map(r=>({title:r.title,type:r.type,author:r.author}));
+  }
+  function renderScope(){
+    const box=document.getElementById('aiScope');
+    if(aiMode==='period'){
+      const P=[['week','이번 주'],['month','이번 달'],['year','올해'],['all','전체']];
+      box.innerHTML='<div class="scope-chips">'+P.map(p=>`<button class="${p[0]===aiPeriod?'on':''}" onclick="setAiPeriod(this,'${p[0]}')">${p[1]}</button>`).join('')+'</div>';
+    } else {
+      const list=aiScopeList(); if(aiWorkSel>=list.length)aiWorkSel=0;
+      box.innerHTML='<div class="work-pick">'+list.map((w,i)=>`<div class="wp ${i===aiWorkSel?'on':''}" onclick="setAiWork(this,${i})"><div class="wthumb">${cover(w.title+'|'+w.author)}</div><div class="wt">${w.title}<span style="font-weight:300;font-size:12px;color:var(--green-2);margin-left:7px">${(w.type==='poem'||w.type==='시')?'시':'산문'}</span></div><div class="wdot"></div></div>`).join('')+'</div>';
+    }
+  }
+  function setAiTarget(b,v){aiTarget=v;document.querySelectorAll('#aiTarget button').forEach(x=>x.classList.remove('on'));b.classList.add('on');aiWorkSel=0;renderScope();}
+  function setAiMode(b,v){aiMode=v;document.querySelectorAll('#aiMode button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderScope();}
+  function setAiPeriod(b,v){aiPeriod=v;document.querySelectorAll('#aiScope .scope-chips button').forEach(x=>x.classList.remove('on'));b.classList.add('on');}
+  function setAiWork(el,i){aiWorkSel=i;document.querySelectorAll('#aiScope .wp').forEach(x=>x.classList.remove('on'));el.classList.add('on');}
+  function aiEnter(){renderScope();document.getElementById('aiReport').innerHTML='<div class="ai-locked">조건을 고른 뒤 결제하면, 선택한 합평 분석 리포트가 여기에 펼쳐집니다.</div>';animateEls(document.getElementById('ai'));}
+  function analyzeRun(){openPay();}
+  function renderAIReport(){
+    const D=AIDATA[aiTarget];
+    const list=aiScopeList();
+    const scopeTxt = aiMode==='period'?PERIOD_LABEL[aiPeriod]:((list[aiWorkSel]||{}).title||'');
+    const vals = aiMode==='period'?D.vals[aiPeriod]:D.vals.month;
+    let head;
+    if(aiTarget==='received') head = aiMode==='period' ? `${scopeTxt} · 내 글 ${D.counts[aiPeriod][0]}편이 받은 합평 ${D.counts[aiPeriod][1]}개를 모았습니다` : `「${scopeTxt}」가 받은 합평을 분석했습니다`;
+    else head = aiMode==='period' ? `${scopeTxt} · 내가 남긴 합평 ${D.counts[aiPeriod][1]}개를 모았습니다` : `「${scopeTxt}」에 남긴 내 합평을 분석했습니다`;
+    let html=`<div data-rise style="margin-top:24px"><div class="eyebrow">분석 완료</div><h2 class="myeongjo" style="font-size:25px;color:var(--ink);margin:6px 0 6px">${aiTarget==='received'?'받은 합평 리포트':'내 합평 리포트'}</h2><p class="lede">${head}</p></div>`;
+    html+=`<div class="ai-block" data-rise><h3>${aiTarget==='received'?'합평이 가리키는 결':'내 합평의 결'}</h3><div class="subt">${aiTarget==='received'?'여러 합평을 항목별로 모아 평균낸 값':'내가 무엇에 주목해 합평하는지'}</div><div class="radar-wrap"><svg id="radar" viewBox="0 0 240 240"></svg><div style="flex:1;min-width:200px">${D.labs.map((l,k)=>`<div class="react-row"><span class="rl">${l}</span><span class="pct countup" data-to="${vals[k]}">0</span></div>`).join('')}</div></div></div>`;
+    if(aiTarget==='received'){
+      html+=`<div class="ai-block" data-rise><h3>독자의 마음</h3><div class="subt">합평에 담긴 정서</div><div class="react-row"><span class="rl">고요한 울림 · 긍정</span><span class="pct countup" data-to="${D.sentiment[0]}" data-suf="%">0</span></div><div class="react-row"><span class="rl">담담한 응시 · 중립</span><span class="pct countup" data-to="${D.sentiment[1]}" data-suf="%">0</span></div><div class="react-row"><span class="rl">아쉬움이 남는</span><span class="pct countup" data-to="${D.sentiment[2]}" data-suf="%">0</span></div></div>`;
+    } else {
+      html+=`<div class="ai-block" data-rise><h3>내 합평 습관</h3><div class="subt">남긴 합평의 경향</div><div class="react-row"><span class="rl">내가 준 평균 별점</span><span class="pct">★ ${D.stat.star}</span></div><div class="react-row"><span class="rl">합평 평균 길이</span><span class="pct" style="font-size:16px">${D.stat.len}</span></div></div>`;
+    }
+    html+=`<div class="ai-block" data-rise><h3>읽어낸 결</h3><div class="subt">${aiTarget==='received'?'합평에서 길어 올린 갈피':'내 합평에서 발견한 패턴'}</div>`+D.insights.map(x=>`<div class="ins"><div class="it">${x.t}</div><div class="id">${x.d}</div></div>`).join('')+`</div>`;
+    html+=`<div class="ai-block" data-rise><h3>자주 닿은 말</h3><div class="words">${D.word.split(' · ').map(w=>`<span class="chip">${w}</span>`).join('')}</div></div>`;
+    if(aiTarget==='received' && aiMode==='period'){
+      const mine=works.filter(w=>w.author==='강모민');
+      html+=`<div class="ai-block" data-rise><h3>글별 한눈에</h3><div class="subt">${PERIOD_LABEL[aiPeriod]}에 합평받은 내 글</div>`+mine.map(w=>{const sc=(7.8+(w.reviews%6)*0.3).toFixed(1),bw=55+(w.reviews%6)*7;return `<div class="sum-row"><span class="lbl" style="width:auto;flex:1">${w.title}</span><span class="barwrap" style="max-width:130px"><i data-w="${bw}%"></i></span><span class="v">${sc}</span></div>`;}).join('')+`</div>`;
+    }
+    html+=`<p class="rank-note" style="margin-top:10px" data-rise>이 리포트는 결제한 본인에게만 보입니다.</p>`;
+    const box=document.getElementById('aiReport'); box.innerHTML=html;
+    buildRadar(vals,D.labs);
+    const rd=document.getElementById('radar'); if(rd){rd.classList.remove('go');setTimeout(()=>rd.classList.add('go'),240);}
+    animateEls(box);
+  }
+  function setDetail(i){
+    const w=works[i]; if(!w)return; window._curDetail=i;
+    document.getElementById('dCover').innerHTML=cover(seedOf(w));
+    document.getElementById('dCat').textContent=isPoem(w.type)?'시':'산문';
+    document.getElementById('dTitle').textContent=w.title;
+    document.getElementById('dMeta').textContent=w.author+' · '+w.when;
+    document.getElementById('dBody').textContent=w.body;
+    const empty=!w.reviews;
+    document.getElementById('dCount').textContent=empty?'아직 합평 없음':'합평 '+w.reviews+'편';
+    document.querySelectorAll('#pane-rev .review').forEach(r=>r.style.display=empty?'none':'flex');
+    document.getElementById('revEmpty').style.display=empty?'block':'none';
+    document.getElementById('pane-sum').classList.toggle('no-data',empty);
+  }
+  function openDetail(i){setDetail(i);go('detail');}
+  function go(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    const sc=document.getElementById(id); sc.classList.add('active');
+    const navKey=id==='settings'?'profile':id;
+    document.querySelectorAll('#topnav button[data-nav]').forEach(b=>b.classList.toggle('active', b.dataset.nav===navKey));
+    document.querySelectorAll('.bottom-nav button[data-bnav]').forEach(b=>b.classList.toggle('active', b.dataset.bnav===navKey));
+    if(id!=='feed') window.scrollTo({top:0,behavior:'auto'});
+    if(id==='rank'){renderRank();}
+    else if(id==='profile'){renderProfile();animateEls(sc);}
+    else if(id==='detail'){revReset();animateEls(sc);}
+    else if(id==='ai'){aiEnter();}
+    else if(id!=='feed'){animateEls(sc);}
+  }
+  function pickType(el){document.querySelectorAll('#typePick .pickcard').forEach(o=>o.classList.remove('on'));el.classList.add('on');newType=[...document.querySelectorAll('#typePick .pickcard')].indexOf(el)===0?'poem':'prose';}
+  function revReset(){document.querySelectorAll('#revTabs button').forEach((b,i)=>b.classList.toggle('on',i===0));document.querySelectorAll('.pane').forEach((x,i)=>x.classList.toggle('on',i===0));}
+  function revTab(btn,p){document.querySelectorAll('#revTabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));const pane=document.getElementById('pane-'+p);pane.classList.add('on');animateEls(pane);}
+  function pick(btn,sel){document.querySelectorAll(sel+' button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
+
+  document.addEventListener('click',e=>{const sp=e.target.closest('#starPick span');if(!sp)return;const spans=[...document.querySelectorAll('#starPick span')];const idx=spans.indexOf(sp);spans.forEach((s,k)=>s.classList.toggle('on',k<=idx));});
+  function leaveReview(){const ta=document.querySelector('#detail .manuscript');if(ta)ta.value='';}
+
+  /* ===== 결제 ===== */
+  let plan='2900', payModalHTML='';
+  function openPay(){const m=document.getElementById('payModal');if(payModalHTML)m.innerHTML=payModalHTML;document.getElementById('payOverlay').classList.add('show');}
+  function closePay(){document.getElementById('payOverlay').classList.remove('show');}
+  function selPlan(el,p){plan=p;document.querySelectorAll('.plan').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');document.getElementById('payBtnText').textContent=Number(p).toLocaleString()+'원으로 분석 받기';}
+  function doPay(){const m=document.getElementById('payModal');m.innerHTML=`<div class="proc"><div class="pm" data-motif="spark"></div><h3>합평을 읽는 중</h3><p class="ms">선택한 조건의 합평을 모아 분석하고 있어요</p></div>`;injectMotifs(m);setTimeout(()=>{closePay();go('ai');renderAIReport();},1700);}
+  document.getElementById('payOverlay').addEventListener('click',e=>{if(e.target.id==='payOverlay')closePay();});
+
+  injectMotifs();
+  injectCovers();
+  renderReels();
+  setDetail(0);
+  payModalHTML=document.getElementById('payModal').innerHTML;
+
+</script>
+</body>
+</html>
