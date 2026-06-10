@@ -53,22 +53,6 @@ export default function ShareButton({ title, author }: { title: string; author: 
       onClick={onShare}
       aria-label={copied ? "링크가 복사되었습니다" : "이 작품 공유하기"}
     >
-      <svg
-        className={styles.icon}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <circle cx="18" cy="5" r="2.4" />
-        <circle cx="6" cy="12" r="2.4" />
-        <circle cx="18" cy="19" r="2.4" />
-        <line x1="8.1" y1="10.8" x2="15.9" y2="6.2" />
-        <line x1="8.1" y1="13.2" x2="15.9" y2="17.8" />
-      </svg>
       {copied ? "링크 복사됨" : "공유"}
     </button>
   );

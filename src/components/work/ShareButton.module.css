@@ -1,16 +1,19 @@
+/* 피드 카드 액션(.acts button)과 같은 텍스트 기반 액션 형식에 맞춘다. */
 .share {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  border: none;
+  background: none;
+  font-family: "Noto Serif KR", serif;
   font-size: 14px;
+  font-weight: 300;
   color: var(--faint);
+  cursor: pointer;
+  padding: 0;
   margin-bottom: 30px; /* BackLink와 같은 baseline·하단 여백을 맞춘다 */
-  transition: color 0.2s;
+  transition:
+    color 0.25s,
+    transform 0.25s;
 }
 .share:hover {
-  color: var(--green);
-}
-.icon {
-  width: 16px;
-  height: 16px;
+  color: var(--green-2);
+  transform: translateY(-1px);
 }
