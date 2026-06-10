@@ -8,6 +8,7 @@ import Motif from "@/components/ui/Motif";
 import BackLink from "@/components/ui/BackLink";
 import { getCurrentUser } from "@/lib/currentUser";
 import ReviewTabs from "@/components/work/ReviewTabs";
+import ShareButton from "@/components/work/ShareButton";
 import styles from "./detail.module.css";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +45,10 @@ export default async function WorkDetailPage({
 
   return (
     <main className="wrap">
-      <BackLink href="/">← 둘러보기</BackLink>
+      <div className={styles.topbar}>
+        <BackLink href="/">← 둘러보기</BackLink>
+        {work.isPublic ? <ShareButton title={work.title} author={authorName} /> : null}
+      </div>
 
       <div className={styles.reading}>
         <Cover seed={work.coverSeed} className={styles.hero} />

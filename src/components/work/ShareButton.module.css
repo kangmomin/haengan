@@ -1,0 +1,16 @@
+.share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--faint);
+  margin-bottom: 30px; /* BackLink와 같은 baseline·하단 여백을 맞춘다 */
+  transition: color 0.2s;
+}
+.share:hover {
+  color: var(--green);
+}
+.icon {
+  width: 16px;
+  height: 16px;
+}

@@ -1,3 +1,10 @@
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .reading h2 {
   font-family: "Nanum Myeongjo", serif;
   font-weight: 800;
